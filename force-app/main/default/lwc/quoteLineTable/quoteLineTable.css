@@ -1,0 +1,186 @@
+/* Print-first and table-based, sharing quoteConfigurationSection's palette so the two read as one document. */
+.qt {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #16202c;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.qt-title {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 9px;
+}
+
+.qt-eyebrow {
+  padding: 0 0 5px;
+  border-bottom: 1px solid #16202c;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.qt-count {
+  padding: 0 0 5px;
+  border-bottom: 1px solid #16202c;
+  text-align: right;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8b98a7;
+  white-space: nowrap;
+}
+
+.qt-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* The table flows across pages, so the column header repeats and a single line never splits. */
+.qt-table thead {
+  display: table-header-group;
+}
+
+.qt-table tbody {
+  display: table-row-group;
+}
+
+.qt-row {
+  page-break-inside: avoid;
+}
+
+/* A filled header bar gives the block a visible top to sit against. */
+.qt-th {
+  padding: 7px 10px;
+  background: #1f2a37;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Fixed widths so the numbers sit in real columns instead of drifting apart across the page. */
+.qt-th-name {
+  width: 44%;
+  text-align: left;
+}
+
+.qt-th-qty {
+  width: 10%;
+  text-align: right;
+}
+
+.qt-th-unit {
+  width: 22%;
+  text-align: right;
+}
+
+.qt-th-disc {
+  width: 14%;
+  text-align: right;
+}
+
+.qt-th-amount {
+  width: 24%;
+  text-align: right;
+}
+
+.qt-td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #e4e9ee;
+  vertical-align: top;
+}
+
+.qt-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Each bundle starts a new visual group. */
+.qt-row-parent .qt-td {
+  border-top: 1px solid #cfd7e0;
+  background: #eef2f6;
+}
+
+.qt-row-alt .qt-td {
+  background: #f7f9fb;
+}
+
+/* Components are indented and lightened, so a bundle reads as one purchase with its contents. */
+.qt-name-parent {
+  font-weight: bold;
+}
+
+.qt-name-child {
+  padding-left: 26px;
+  color: #46586d;
+}
+
+.qt-child {
+  color: #46586d;
+}
+
+.qt-code {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+  font-weight: normal;
+  letter-spacing: 0.05em;
+  color: #93a1b0;
+}
+
+.qt-foot {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  page-break-inside: avoid;
+}
+
+.qt-foot-gap {
+  width: 54%;
+}
+
+.qt-foot-panel {
+  width: 46%;
+  vertical-align: top;
+  background: #f7f9fb;
+  border: 1px solid #e4e9ee;
+  padding: 10px 12px;
+}
+
+.qt-totals {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.qt-total-label,
+.qt-total-value {
+  padding: 4px 0;
+  border-bottom: 1px solid #e4e9ee;
+  font-size: 11px;
+}
+
+.qt-total-label {
+  color: #667585;
+}
+
+.qt-total-value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.qt-grand-label,
+.qt-grand-value {
+  padding: 9px 0 2px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #16202c;
+}
+
+.qt-grand-value {
+  text-align: right;
+  white-space: nowrap;
+}

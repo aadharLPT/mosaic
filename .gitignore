@@ -1,0 +1,22 @@
+# Source and metadata only: everything is ignored except the folders and build files listed below.
+/*
+!/force-app/
+!/config/
+!/lib/
+!/.husky/
+!/.gitignore
+!/.forceignore
+!/.prettierignore
+!/.prettierrc
+!/eslint.config.js
+!/jest.config.js
+!/package.json
+!/package-lock.json
+!/sfdx-project.json
+!/README.md
+
+# Generated or local files inside the kept folders
+**/lwc/jsconfig.json
+**/.eslintrc.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>Lower numbers come first; leave gaps such as 10, 20, 30.</inlineHelpText>
+    <description>Display and evaluation order, lowest first.</description>
+    <fullName>Sequence__c</fullName>
+    <externalId>false</externalId>
+    <label>Sequence</label>
+    <precision>4</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+</CustomField>

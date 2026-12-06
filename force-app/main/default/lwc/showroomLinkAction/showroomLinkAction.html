@@ -1,0 +1,202 @@
+<template>
+  <div class="showroom">
+    <template if:true={loading}>
+      <div class="showroom-loading">
+        <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+      </div>
+    </template>
+
+    <!-- The header identifies the panel in every state. -->
+    <div class="showroom-header">
+      <div class="showroom-icon-badge">
+        <lightning-icon icon-name="utility:link" size="small" variant="inverse"></lightning-icon>
+      </div>
+      <div class="showroom-header-text">
+        <h2 class="showroom-heading">Share this build in 3D</h2>
+        <p class="showroom-lede">Generate a link your customer can open without signing in, showing this quote's configured product in 3D with its components and pricing.</p>
+      </div>
+    </div>
+
+    <!-- The quote's existing link, shown the moment the panel opens, with Copy inside the card so the link and the way to take it read as one control. -->
+    <template if:true={hasLink}>
+      <!-- Once a link is minted the panel has one job left. -->
+      <template if:true={justGenerated}>
+        <p class="showroom-created">
+          <lightning-icon icon-name="utility:success" size="xx-small" variant="bare" class="showroom-created-icon"></lightning-icon>
+          <span>Link created - send this to your customer.</span>
+        </p>
+      </template>
+
+      <div class="showroom-link-card">
+        <lightning-icon icon-name="utility:link" size="x-small" variant="bare" class="showroom-link-icon"></lightning-icon>
+        <div class="showroom-link-url" title={url}>{url}</div>
+        <lightning-button label={copyLabel} variant="brand" icon-name={copyIconName} icon-position="left" onclick={handleCopy} class="showroom-copy"></lightning-button>
+      </div>
+
+      <p class="showroom-meta">
+        <lightning-icon icon-name={protectionIcon} size="xx-small" variant="bare"></lightning-icon>
+        <span>{protectionLabel}</span>
+        <template if:true={expiryLabel}>
+          <span class="showroom-dot">·</span>
+          <span>Valid until {expiryLabel}</span>
+        </template>
+      </p>
+    </template>
+
+    <!-- The acceptance sits above the create-a-link form, because it is the state of the deal and state belongs before actions. -->
+    <template if:true={showSignature}>
+      <div class={signedCardClass}>
+        <div class="showroom-signed-thumb">
+          <img src={signatureImage} alt="Customer signature" class="showroom-signature" />
+          <span class="showroom-signed-check">
+            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse"></lightning-icon>
+          </span>
+        </div>
+        <div class="showroom-signed-body">
+          <p class={signedStateClass}>{signedStateLabel}</p>
+          <p class="showroom-signed-name">{signerName}</p>
+          <p class="showroom-signed-email">{signerEmail}</p>
+        </div>
+        <p class={signedDateClass}>{signedDateLabel}</p>
+      </div>
+
+      <!-- Stated here rather than left for the rep to remember, in the order they will act. -->
+      <template if:true={configurationChanged}>
+        <p class="showroom-drift">
+          <lightning-icon icon-name="utility:warning" size="xx-small" variant="warning" class="showroom-drift-icon"></lightning-icon>
+          <span>
+            The quote has changed since this was accepted. The customer sees a notice saying so, and their signature does not cover the current version - create a new link and
+            choose
+            <strong>Request a new signature</strong>.
+          </span>
+        </p>
+      </template>
+    </template>
+
+    <template if:true={errorMessage}>
+      <p class="showroom-error">
+        <lightning-icon icon-name="utility:error" size="xx-small" variant="error"></lightning-icon>
+        <span>{errorMessage}</span>
+      </p>
+    </template>
+
+    <!-- The passcode option is live only. -->
+    <template if:true={optionsVisible}>
+      <div class="showroom-section">
+        <p class="showroom-section-title">{formTitle}</p>
+
+        <!-- Two named outcomes rather than a toggle. -->
+        <template if:true={showReacceptOption}>
+          <div class="showroom-choices" role="radiogroup" aria-label="What this link asks of the customer">
+            <label class={referenceChoiceClass}>
+              <input type="radio" name="acceptance" value="reference" class="showroom-choice-input" checked={isReferenceOnly} onchange={handleAcceptanceChange} />
+              <span class="showroom-choice-mark"></span>
+              <span class="showroom-choice-text">
+                <span class="showroom-choice-title">Reference only</span>
+                <span class="showroom-choice-desc"> Shows the signed quote. Your customer won't be asked to sign again. </span>
+              </span>
+            </label>
+
+            <label class={resignChoiceClass}>
+              <input type="radio" name="acceptance" value="resign" class="showroom-choice-input" checked={requireNewAcceptance} onchange={handleAcceptanceChange} />
+              <span class="showroom-choice-mark"></span>
+              <span class="showroom-choice-text">
+                <span class="showroom-choice-title">Request a new signature</span>
+                <span class="showroom-choice-desc"> Your customer reviews and signs again before viewing. </span>
+              </span>
+            </label>
+          </div>
+
+          <!-- Only while the consequence is actually armed. -->
+          <template if:true={requireNewAcceptance}>
+            <p class="showroom-note-warning">{reacceptWarning}</p>
+          </template>
+        </template>
+
+        <div class="showroom-switch-row">
+          <div class="showroom-switch-text">
+            <p class="showroom-switch-title">Require a one-time passcode</p>
+            <p class="showroom-switch-sub">{passcodeSubLabel}</p>
+          </div>
+          <!-- A self-contained switch: lightning-input stacks its label above and its internals cannot be reached from here. -->
+          <label class="showroom-switch">
+            <input type="checkbox" class="showroom-switch-input" name="otpRequired" checked={otpRequired} onchange={handleOtpToggle} />
+            <span class="showroom-switch-track">
+              <span class="showroom-switch-knob"></span>
+            </span>
+            <span class="showroom-sr-only">Require a one-time passcode</span>
+          </label>
+        </div>
+
+        <template if:true={otpRequired}>
+          <div class="showroom-recipient">
+            <lightning-input type="email" label="Send the passcode to" placeholder="name@company.com" value={recipientEmail} onchange={handleRecipientChange}></lightning-input>
+            <p class="showroom-hint">Fixed when the link is created, so whoever opens it cannot change where the code goes. Leave blank to use the quote's contact email.</p>
+          </div>
+        </template>
+
+        <div class="showroom-form-actions">
+          <template if:true={hasLink}>
+            <lightning-button label="Cancel" variant="neutral" onclick={handleToggleOptions}></lightning-button>
+          </template>
+          <lightning-button
+            label={generateLabel}
+            variant="brand"
+            icon-name={generateIconName}
+            icon-position="left"
+            disabled={generateDisabled}
+            onclick={handleGenerate}
+          ></lightning-button>
+        </div>
+      </div>
+    </template>
+
+    <template if:true={showCreateButton}>
+      <div class="showroom-create">
+        <lightning-button label="Create a new link" variant="neutral" icon-name="utility:add" icon-position="left" onclick={handleToggleOptions}></lightning-button>
+      </div>
+    </template>
+
+    <!-- Every link this quote has, so a rep can withdraw one already sent. -->
+    <template if:true={showLinkList}>
+      <div class="showroom-links">
+        <p class="showroom-section-title">Links for this quote</p>
+        <template for:each={linkRows} for:item="link">
+          <div key={link.key} class="showroom-link-row">
+            <span class={link.badgeClass}>{link.status}</span>
+            <div class="showroom-link-row-body">
+              <p class="showroom-link-row-name">{link.name}</p>
+              <p class="showroom-link-row-meta">
+                <span>{link.protectionLabel}</span>
+                <template if:true={link.expiryLabel}>
+                  <span class="showroom-dot">·</span>
+                  <span>Expires {link.expiryLabel}</span>
+                </template>
+              </p>
+            </div>
+            <div class="showroom-link-row-action">
+              <!-- Only offered once the link is already dead - see canDelete. -->
+              <template if:true={link.canDelete}>
+                <lightning-button-icon
+                  icon-name="utility:delete"
+                  variant="border-filled"
+                  alternative-text="Delete this link"
+                  title="Delete this link"
+                  data-id={link.recordId}
+                  disabled={link.isRevoking}
+                  onclick={handleDelete}
+                ></lightning-button-icon>
+              </template>
+              <template if:true={link.canRevoke}>
+                <lightning-button label="Revoke" variant="destructive-text" data-id={link.recordId} disabled={link.isRevoking} onclick={handleRevoke}></lightning-button>
+              </template>
+            </div>
+          </div>
+        </template>
+        <template if:true={hasHiddenLinks}>
+          <p class="showroom-note">{hiddenLinkLabel}. Live links are listed first.</p>
+        </template>
+      </div>
+    </template>
+  </div>
+</template>

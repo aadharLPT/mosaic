@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Hash of the session grant issued after a correct passcode.</description>
+    <fullName>OTP_Grant_Hash__c</fullName>
+    <externalId>false</externalId>
+    <label>Passcode Grant Hash</label>
+    <length>128</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

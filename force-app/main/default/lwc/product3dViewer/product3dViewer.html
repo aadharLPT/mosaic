@@ -1,0 +1,138 @@
+<template>
+  <!-- Just the model and its hotspot pills. -->
+  <div class="viewer-card">
+    <!-- .viewer-pin holds the place in the page while .viewer-pin__body is fixed to the viewport. -->
+    <div class="viewer-pin">
+      <div class="viewer-pin__body">
+        <template if:true={errorMessage}>
+          <div class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_error slds-m-bottom_x-small" role="alert">{errorMessage}</div>
+        </template>
+
+        <!-- RCA is scoped to one component, so this scene is not what it is configuring. -->
+        <template if:true={isDrilledIn}>
+          <div class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_info slds-m-bottom_x-small" role="status">
+            Configuring one component. Use Save or Cancel above to return to the full product before changing components in 3D.
+          </div>
+        </template>
+
+        <template if:true={hasViolations}>
+          <div class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_warning slds-m-bottom_x-small" role="alert">
+            <ul class="slds-list_dotted">
+              <template for:each={model.violations} for:item="violation">
+                <li key={violation.recordId}>{violation.message}</li>
+              </template>
+            </ul>
+          </div>
+        </template>
+
+        <!-- Header strip: what is being configured, how, and the controls that belong to the viewer. -->
+        <!-- One bordered panel, header over model, and the only product header on the screen. -->
+        <div class="viewer-panel">
+          <div class="viewer-header">
+            <span class="viewer-header__title">{headerTitle}</span>
+            <template if:true={hasAttributeSummary}>
+              <span class="viewer-header__chips">
+                <!-- All of them are rendered; how many are shown is measured after layout. -->
+                <template for:each={attributeChips} for:item="chip">
+                  <span key={chip.attributeId} class="viewer-chip" data-chip="true">{chip.text}</span>
+                </template>
+                <span class="viewer-chip viewer-chip_more" title={hiddenChipTitle}> {hiddenChipLabel} </span>
+              </span>
+            </template>
+            <!-- Camera angles stay visible in both modes. -->
+            <span class="viewer-views" role="group" aria-label="Camera angle">
+              <button class="viewer-views__button" type="button" data-view="top" onclick={handleViewPreset}>Top</button>
+              <button class="viewer-views__button" type="button" data-view="front" onclick={handleViewPreset}>Front</button>
+              <button class="viewer-views__button" type="button" data-view="side" onclick={handleViewPreset}>Side</button>
+              <button class="viewer-views__button" type="button" data-view="corner" onclick={handleViewPreset}>3D</button>
+            </span>
+            <template if:true={placementActive}>
+              <button class="viewer-header__button" type="button" aria-expanded={placementPanelOpen} onclick={handleTogglePlacementPanel}>Coordinates</button>
+            </template>
+            <!-- Manual on purpose: this image goes on the customer's quote document, so the rep chooses the angle and the moment. -->
+            <template if:true={showSnapshotButton}>
+              <button class="viewer-header__button" type="button" disabled={snapshotDisabled} title={snapshotButtonTitle} onclick={handleSaveSnapshot}>
+                {snapshotButtonLabel}
+              </button>
+            </template>
+            <!-- Gear holds the mode toggles - settings rather than actions, which is what a gear implies. -->
+            <div class="viewer-tools">
+              <button class="viewer-tools__gear" type="button" aria-expanded={toolsMenuOpen} aria-label="View options" title="View options" onclick={handleToggleToolsMenu}>
+                &#9881;
+              </button>
+              <template if:true={toolsMenuOpen}>
+                <div class="viewer-tools__menu" role="menu">
+                  <button class="viewer-tools__item" type="button" role="menuitem" onclick={handleToggleRotation}>{rotateButtonLabel}</button>
+                  <button class="viewer-tools__item" type="button" role="menuitem" aria-pressed={hotspotsVisible} onclick={handleToggleHotspots}>{hotspotsToggleLabel}</button>
+                  <template if:true={showPlacementControls}>
+                    <button class="viewer-tools__item" type="button" role="menuitem" aria-pressed={placementActive} onclick={handleTogglePlacement}>{placementToggleLabel}</button>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Both children are manual DOM. -->
+          <div class={stageClass}>
+            <div class="viewer-container" lwc:dom="manual"></div>
+            <div class="hotspot-layer" lwc:dom="manual"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Every part's current transform at once, so a whole product can be positioned in one pass and pasted in one go. -->
+    <template if:true={showPlacementPanel}>
+      <div class="placement-panel" style={placementPanelStyle}>
+        <!-- The header doubles as a drag handle so the panel can be moved off the model. -->
+        <div class="placement-panel__head" onpointerdown={handlePanelDragStart}>
+          <span class="placement-panel__title">Positions</span>
+          <span class="placement-panel__actions">
+            <button class="placement-panel__copy" type="button" onclick={handleCopyAll}>{copyAllLabel}</button>
+            <button class="placement-panel__close" type="button" aria-label="Close positions" onclick={handleClosePlacementPanel}>&times;</button>
+          </span>
+        </div>
+        <table class="placement-table">
+          <template for:each={placementList} for:item="row">
+            <tr key={row.optionCode}>
+              <th scope="row">
+                {row.label}
+                <span class="placement-table__help" title={row.metadataHelp} aria-label={row.metadataHelp}>?</span>
+              </th>
+              <td>
+                <!-- Typed values apply as you type: drag to rough it in, type for the last millimetre. -->
+                <input
+                  class="placement-input"
+                  type="text"
+                  value={row.offset}
+                  data-option-code={row.optionCode}
+                  data-field="offset"
+                  aria-label="Position of {row.label}"
+                  oninput={handlePlacementInput}
+                  onblur={handlePlacementBlur}
+                />
+              </td>
+              <td>
+                <input
+                  class="placement-input placement-input_rot"
+                  type="text"
+                  value={row.rotation}
+                  placeholder="0,0,0"
+                  data-option-code={row.optionCode}
+                  data-field="rotation"
+                  aria-label="Rotation of {row.label}"
+                  oninput={handlePlacementInput}
+                  onblur={handlePlacementBlur}
+                />
+              </td>
+              <td>
+                <button class="placement-panel__copy" type="button" data-option-code={row.optionCode} onclick={handleCopyRow}>{row.copyLabel}</button>
+              </td>
+            </tr>
+          </template>
+        </table>
+        <p class="placement-panel__hint">Drag a part onto the surface you want it on. Alt-drag turns it · Shift-drag lifts it off the surface.</p>
+      </div>
+    </template>
+  </div>
+</template>

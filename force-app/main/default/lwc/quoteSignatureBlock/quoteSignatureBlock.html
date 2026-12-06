@@ -1,0 +1,70 @@
+<template>
+  <div class="sg">
+    <p class="sg-eyebrow">{heading}</p>
+
+    <template if:true={isSigned}>
+      <div class="sg-accepted">
+        <table class="sg-accepted-head">
+          <tbody>
+            <tr>
+              <td class="sg-accepted-title">Accepted electronically</td>
+              <td class="sg-badge-cell"><span class="sg-badge">Signed</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <template if:true={hasSignatureImage}>
+          <div class="sg-mark">
+            <img class="sg-mark-image" src={signatureImageUrl} alt="Customer signature" height="72" />
+          </div>
+        </template>
+
+        <table class="sg-meta">
+          <tbody>
+            <tr>
+              <td class="sg-meta-label">Signed by</td>
+              <td class="sg-meta-value">{signerName}</td>
+            </tr>
+            <tr>
+              <td class="sg-meta-label">Email</td>
+              <td class="sg-meta-value">{signerEmail}</td>
+            </tr>
+            <tr>
+              <td class="sg-meta-label">Date</td>
+              <td class="sg-meta-value">{signedAt}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="sg-note">Accepted online through the Virtual Showroom. This signature was captured with the signer&rsquo;s name, email address and the date shown above.</p>
+      </div>
+    </template>
+
+    <template if:true={isUnsigned}>
+      <table class="sg-columns">
+        <tbody>
+          <tr>
+            <td class="sg-col">
+              <p class="sg-col-title">Accepted by customer</p>
+              <div class="sg-rule"></div>
+              <p class="sg-rule-label">Signature</p>
+              <div class="sg-rule sg-rule-tight"></div>
+              <p class="sg-rule-label">Name and title</p>
+              <div class="sg-rule sg-rule-tight"></div>
+              <p class="sg-rule-label">Date</p>
+            </td>
+            <td class="sg-col sg-col-last">
+              <p class="sg-col-title">Authorised by supplier</p>
+              <div class="sg-rule"></div>
+              <p class="sg-rule-label">Signature</p>
+              <div class="sg-rule sg-rule-tight"></div>
+              <p class="sg-rule-label">Name and title</p>
+              <div class="sg-rule sg-rule-tight"></div>
+              <p class="sg-rule-label">Date</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
+  </div>
+</template>

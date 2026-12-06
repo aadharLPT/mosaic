@@ -1,0 +1,38 @@
+{
+  "packageDirectories": [
+    {
+      "versionName": "Mosaic 0.1",
+      "versionNumber": "0.1.0.NEXT",
+      "path": "force-app",
+      "default": true,
+      "package": "Mosaic",
+      "versionDescription": "Mosaic - build it part by part, in 3D. A 3D product configurator for Revenue Cloud."
+    }
+  ],
+  "name": "IPT_Revenue_Project",
+  "namespace": "",
+  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sourceApiVersion": "64.0",
+  "packageAliases": {
+    "Mosaic_RCAhub": "0Hohg0000000EfhCAE",
+    "Mosaic_RCAhub@0.1.0-1": "04thg00000054SnAAI",
+    "Mosaic_RCAhub@0.1.0-2": "04thg00000054UPAAY",
+    "Mosaic_RCAhub@0.1.0-3": "04thg00000054ZFAAY",
+    "Mosaic_RCAhub@0.1.0-4": "04thg00000054arAAA",
+    "Mosaic_RCAhub@0.1.0-5": "04thg00000054cTAAQ",
+    "Mosaic_RCAhub@0.1.0-6": "04thg00000054nlAAA",
+    "Mosaic_RCAhub@0.1.0-7": "04thg00000056mLAAQ",
+    "Mosaic_RCAhub@0.1.0-8": "04thg000000578vAAA",
+    "Mosaic_RCAhub@0.1.0-9": "04thg00000057KDAAY",
+    "Mosaic_RCAhub@0.1.0-10": "04thg00000057LpAAI",
+    "Mosaic_RCAhub@0.1.0-11": "04thg00000057NRAAY",
+    "Mosaic_RCAhub@0.1.0-12": "04thg00000057P3AAI",
+    "Mosaic_RCAhub@0.1.0-13": "04thg00000057dZAAQ",
+    "Mosaic_RCAhub@0.1.0-14": "04thg00000057fBAAQ",
+    "Mosaic_RCAhub@0.1.0-15": "04thg00000057gnAAA",
+    "Mosaic_RCAhub@0.1.0-16": "04thg00000057goAAA",
+    "Mosaic_RCAhub@0.1.0-17": "04thg00000057iPAAQ",
+    "Mosaic": "0HodL0000006obdSAA",
+    "Mosaic@0.1.0-1": "04tdL000000oUu9QAE"
+  }
+}

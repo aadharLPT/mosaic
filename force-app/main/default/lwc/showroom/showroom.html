@@ -1,0 +1,244 @@
+<template>
+  <div class="showroom">
+    <template if:true={loading}>
+      <div class="showroom__state">
+        <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        <p class="showroom__state-text">Opening your configuration…</p>
+      </div>
+    </template>
+
+    <!-- Two genuinely different situations that must not look alike. -->
+    <template if:true={unavailableMessage}>
+      <div class="showroom__empty">
+        <template if:true={isNotConfigured}>
+          <!-- An unbuilt product: the outline of a model that has not been assembled yet. -->
+          <svg class="showroom__empty-art" viewBox="0 0 120 108" aria-hidden="true" focusable="false">
+            <ellipse cx="60" cy="95" rx="38" ry="6" fill="#e8eef6" />
+            <path d="M60 16 L98 36 L98 74 L60 94 L22 74 L22 36 Z" fill="#f4f8fd" stroke="#b6cdea" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 6" />
+            <path d="M22 36 L60 56 L98 36 M60 56 L60 94" fill="none" stroke="#c8dbf0" stroke-width="2.5" stroke-linejoin="round" />
+            <circle cx="60" cy="56" r="15" fill="#ffffff" stroke="#0176d3" stroke-width="2.5" />
+            <path d="M60 49 L60 63 M53 56 L67 56" stroke="#0176d3" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </template>
+
+        <template if:false={isNotConfigured}>
+          <!-- A parted link: the closest thing to a picture of "this URL no longer opens". -->
+          <svg class="showroom__empty-art" viewBox="0 0 120 108" aria-hidden="true" focusable="false">
+            <ellipse cx="60" cy="95" rx="38" ry="6" fill="#eeeaf3" />
+            <path d="M50 34 L38 34 A20 20 0 0 0 38 74 L50 74" fill="none" stroke="#8f7fb0" stroke-width="8" stroke-linecap="round" />
+            <path d="M70 34 L82 34 A20 20 0 0 1 82 74 L70 74" fill="none" stroke="#8f7fb0" stroke-width="8" stroke-linecap="round" />
+            <path d="M46 54 L54 54 M66 54 L74 54" stroke="#c4b8d8" stroke-width="6" stroke-linecap="round" />
+            <path d="M60 40 L60 48 M60 60 L60 68" stroke="#d6cee6" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </template>
+
+        <h1 class="showroom__empty-title">{unavailableTitle}</h1>
+        <p class="showroom__empty-text">{unavailableMessage}</p>
+        <p class="showroom__empty-hint">{unavailableHint}</p>
+      </div>
+    </template>
+
+    <!-- The passcode gate. -->
+    <template if:true={otpChallenge}>
+      <div class="showroom__gate">
+        <h1 class="showroom__gate-title">Verify it's you</h1>
+        <p class="showroom__gate-text">
+          This quote is protected. We'll email a 6-digit code to
+          <strong class="showroom__gate-hint">{otpHint}</strong>.
+        </p>
+
+        <template if:true={codeSent}>
+          <div class="showroom__gate-field">
+            <label class="showroom__gate-label" for="otp-code">Enter your code</label>
+            <input
+              id="otp-code"
+              class="showroom__gate-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="000000"
+              value={code}
+              oninput={handleCodeChange}
+            />
+          </div>
+          <button class="showroom__gate-button" type="button" disabled={verifyDisabled} onclick={handleVerify}>View my quote</button>
+        </template>
+
+        <template if:false={codeSent}>
+          <button class="showroom__gate-button" type="button" disabled={otpBusy} onclick={handleSendCode}>{sendLabel}</button>
+        </template>
+
+        <template if:true={otpMessage}>
+          <p class="showroom__gate-message">{otpMessage}</p>
+        </template>
+        <template if:true={otpError}>
+          <p class="showroom__gate-error">{otpError}</p>
+        </template>
+
+        <template if:true={codeSent}>
+          <button class="showroom__gate-resend" type="button" disabled={otpBusy} onclick={handleSendCode}>{sendLabel}</button>
+        </template>
+      </div>
+    </template>
+
+    <template if:true={ready}>
+      <!-- Header: the reference's quote-number / prepared-for / valid-until reference row. -->
+      <header class="showroom__header">
+        <h1 class="showroom__title">{headerTitle}</h1>
+        <dl class="showroom__meta">
+          <template if:true={view.quoteNumber}>
+            <div class="showroom__meta-item">
+              <dt class="showroom__meta-label">Quote</dt>
+              <dd class="showroom__meta-value">{view.quoteNumber}</dd>
+            </div>
+          </template>
+          <template if:true={view.accountName}>
+            <div class="showroom__meta-item">
+              <dt class="showroom__meta-label">Prepared for</dt>
+              <dd class="showroom__meta-value">{view.accountName}</dd>
+            </div>
+          </template>
+          <template if:true={expiryLabel}>
+            <div class="showroom__meta-item">
+              <dt class="showroom__meta-label">Valid until</dt>
+              <dd class="showroom__meta-value">{expiryLabel}</dd>
+            </div>
+          </template>
+        </dl>
+      </header>
+
+      <!-- The quote has moved on since it was accepted. -->
+      <template if:true={configurationChanged}>
+        <div class="showroom__changed" role="status">
+          <svg class="showroom__changed-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="#fef4e6" stroke="#dd7a01" stroke-width="1.75" />
+            <path d="M12 7.25 L12 13 M12 16 L12 16.75" stroke="#dd7a01" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="showroom__changed-body">
+            <p class="showroom__changed-title">This quote has changed since you accepted it</p>
+            <p class="showroom__changed-text">
+              What you see below is the current version, and it is not what you signed on {signedDateLabel}. Please review it, and speak to your sales contact before treating your
+              earlier acceptance as covering these changes.
+            </p>
+          </div>
+        </div>
+      </template>
+
+      <section class="showroom__section">
+        <h2 class="showroom__section-title">{configuredSectionTitle}</h2>
+        <p class="showroom__section-note">Drag to inspect the exact build you'll receive - every option shown is on your order.</p>
+
+        <!-- One block per configured bundle, since two of the same product configured differently is the ordinary case. -->
+        <template for:each={productBlocks} for:item="product">
+          <div key={product.key} class="showroom__configured">
+            <template if:true={product.showCounter}>
+              <p class="showroom__product-counter">{product.counterLabel}</p>
+            </template>
+
+            <div class="showroom__stage">
+              <c-product3d-viewer read-only="true" preset-config-json={product.viewerConfigJson} preset-selection-json={product.configurationPayload}></c-product3d-viewer>
+            </div>
+
+            <div class="showroom__product">
+              <p class="showroom__product-name">{product.productName}</p>
+              <template if:true={product.productCode}>
+                <p class="showroom__product-code">{product.productCode}</p>
+              </template>
+              <template if:true={product.hasHighlights}>
+                <ul class="showroom__chips">
+                  <template for:each={product.chips} for:item="chip">
+                    <li key={chip.key} class="showroom__chip">{chip.label}</li>
+                  </template>
+                </ul>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <section class="showroom__section">
+        <h2 class="showroom__section-title">Order summary</h2>
+        <div class="showroom__table-wrap">
+          <table class="showroom__table">
+            <thead>
+              <tr>
+                <th class="showroom__th">Product</th>
+                <th class="showroom__th showroom__th_num">Qty</th>
+                <th class="showroom__th showroom__th_num">Unit</th>
+                <th class="showroom__th showroom__th_num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template for:each={lineRows} for:item="row">
+                <tr key={row.key} class={row.rowClass}>
+                  <td class="showroom__td">
+                    <span class="showroom__line-name">{row.name}</span>
+                  </td>
+                  <td class="showroom__td showroom__td_num">{row.quantity}</td>
+                  <td class="showroom__td showroom__td_num">
+                    <lightning-formatted-number value={row.unitPrice} format-style="currency" currency-code={view.currencyCode}></lightning-formatted-number>
+                  </td>
+                  <td class="showroom__td showroom__td_num">
+                    <lightning-formatted-number value={row.lineTotal} format-style="currency" currency-code={view.currencyCode}></lightning-formatted-number>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td class="showroom__total-label" colspan="3">Total</td>
+                <td class="showroom__total-value">
+                  <lightning-formatted-number value={view.grandTotal} format-style="currency" currency-code={view.currencyCode}></lightning-formatted-number>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Already accepted, on this visit or an earlier one. -->
+      <template if:true={signed}>
+        <section class="showroom__signed">
+          <p class="showroom__signed-title">Accepted</p>
+          <p class="showroom__signed-text">{signedMessage}</p>
+        </section>
+      </template>
+
+      <template if:true={showSignSection}>
+        <section class="showroom__section">
+          <h2 class="showroom__section-title">Accept &amp; sign</h2>
+          <p class="showroom__section-note">Signing here records your acceptance of this quote and its terms.</p>
+
+          <div class="showroom__sign">
+            <div class="showroom__sign-fields">
+              <div class="showroom__field">
+                <label class="showroom__field-label" for="signer-name">Full name</label>
+                <input id="signer-name" class="showroom__input" type="text" autocomplete="name" value={signerName} oninput={handleSignerName} />
+              </div>
+              <div class="showroom__field">
+                <label class="showroom__field-label" for="signer-email">Work email</label>
+                <input id="signer-email" class="showroom__input" type="email" autocomplete="email" value={signerEmail} oninput={handleSignerEmail} />
+              </div>
+            </div>
+
+            <c-signature-pad label="Signature" onchange={handleSignatureChange} class="showroom__pad"></c-signature-pad>
+
+            <label class="showroom__agree">
+              <input type="checkbox" checked={agreed} onchange={handleAgreedChange} />
+              <span> I agree that this electronic signature accepts the quote and its terms on behalf of my company. </span>
+            </label>
+
+            <template if:true={signError}>
+              <p class="showroom__gate-error">{signError}</p>
+            </template>
+
+            <button class="showroom__sign-button" type="button" disabled={signDisabled} onclick={handleSign}>Accept &amp; Sign</button>
+          </div>
+        </section>
+      </template>
+
+      <p class="showroom__footnote">Questions about this quote? Reply to the message that brought you here.</p>
+    </template>
+  </div>
+</template>

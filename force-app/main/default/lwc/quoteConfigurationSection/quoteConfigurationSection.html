@@ -1,0 +1,72 @@
+<template>
+  <template if:true={hasBuilds}>
+    <div class="cfg">
+      <p class="cfg-eyebrow">{heading}</p>
+
+      <template for:each={builds} for:item="build">
+        <div key={build.key} class="cfg-build">
+          <!-- Name, code and drawing stay together as one unbreakable unit, while the parts table below is breakable so a long build flows onto the next page. -->
+          <div class="cfg-lead">
+            <table class="cfg-head">
+              <tbody>
+                <tr>
+                  <td class="cfg-name">
+                    {build.productName}
+                    <template if:true={build.hasCaption}>
+                      <span class="cfg-caption">{build.caption}</span>
+                    </template>
+                  </td>
+                  <td class="cfg-code">{build.productCode}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <template if:true={build.hasImage}>
+              <div class="cfg-stage">
+                <img class="cfg-image" src={build.imageUrl} alt={build.productName} width="440" />
+              </div>
+            </template>
+          </div>
+
+          <template if:true={build.hasItems}>
+            <div class="cfg-detail-wrap">
+              <table class="cfg-detail">
+                <thead>
+                  <tr>
+                    <th class="cfg-detail-th cfg-detail-th-name">Part</th>
+                    <th class="cfg-detail-th cfg-detail-th-value">Configuration</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template for:each={build.items} for:item="item">
+                    <tr key={item.key} class={item.rowClass}>
+                      <td class="cfg-item-name">
+                        {item.name}
+                        <template if:true={item.isBase}>
+                          <span class="cfg-base-tag">Base</span>
+                        </template>
+                      </td>
+                      <td class="cfg-item-value">
+                        <template if:true={item.hasDetail}>
+                          <template for:each={item.details} for:item="detail">
+                            <div key={detail.key} class="cfg-detail-line">
+                              <span class="cfg-detail-value">{detail.value}</span>
+                              <span class="cfg-detail-label">{detail.label}</span>
+                            </div>
+                          </template>
+                        </template>
+                        <template if:false={item.hasDetail}>
+                          <span class="cfg-detail-empty">Standard</span>
+                        </template>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </template>
+</template>

@@ -1,0 +1,533 @@
+.showroom {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  color: #181818;
+  font-family:
+    "Salesforce Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+.showroom__state {
+  position: relative;
+  min-height: 12rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.showroom__state-text {
+  margin-top: 1rem;
+  color: #514f4d;
+}
+
+/* The quote moved on after it was accepted */
+
+/* Amber, not red: nothing has gone wrong, but the customer must not read the page below assuming their signature still describes it. */
+.showroom__changed {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  /* Bottom margin, not just top. */
+  margin: 1.5rem 0 1.75rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid #f0d6a0;
+  border-left: 4px solid #dd7a01;
+  border-radius: 0.5rem;
+  background: #fefaf4;
+}
+
+.showroom__changed-icon {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.0625rem;
+}
+
+.showroom__changed-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #8c4b02;
+}
+
+.showroom__changed-text {
+  margin-top: 0.3125rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #6b4413;
+}
+
+/* Nothing to show: a closed link, or a quote with no configuration on it yet */
+
+/* A card rather than text floating in the middle of a white page. */
+.showroom__empty {
+  max-width: 30rem;
+  margin: 3rem auto;
+  padding: 3rem 2rem 2.75rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+
+.showroom__empty-art {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+  margin: 0 auto 1.5rem;
+}
+
+.showroom__empty-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.showroom__empty-text {
+  margin-top: 0.625rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #514f4d;
+}
+
+/* Separates what happened from what to do next. */
+.showroom__empty-hint {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #eceaea;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #706e6b;
+}
+
+/* Passcode gate */
+
+.showroom__gate {
+  max-width: 24rem;
+  margin: 3rem auto;
+  padding: 2.5rem 2rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  text-align: center;
+}
+
+.showroom__gate-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.showroom__gate-text {
+  margin-top: 0.75rem;
+  color: #514f4d;
+  line-height: 1.5;
+}
+
+.showroom__gate-hint {
+  white-space: nowrap;
+}
+
+.showroom__gate-field {
+  margin-top: 1.75rem;
+  text-align: left;
+}
+
+.showroom__gate-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+
+/* Wide tracking and a monospace face so a 6-digit code reads as digits to be checked one by one, rather than as a number. */
+.showroom__gate-input {
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid #c9c7c5;
+  border-radius: 0.25rem;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+  color: #181818;
+  background: #ffffff;
+}
+
+.showroom__gate-input:focus {
+  outline: 2px solid #0176d3;
+  outline-offset: 1px;
+  border-color: #0176d3;
+}
+
+.showroom__gate-button {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.7rem 1rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: #0176d3;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.showroom__gate-button:hover:not(:disabled) {
+  background: #014486;
+}
+
+.showroom__gate-button:disabled {
+  background: #c9c7c5;
+  cursor: not-allowed;
+}
+
+.showroom__gate-resend {
+  margin-top: 1rem;
+  padding: 0.25rem;
+  border: none;
+  background: none;
+  color: #0176d3;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.showroom__gate-resend:disabled {
+  color: #8c8c8c;
+  cursor: not-allowed;
+}
+
+.showroom__gate-message {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: #514f4d;
+}
+
+.showroom__gate-error {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #ba0517;
+}
+
+/* Accept & sign */
+
+.showroom__sign {
+  max-width: 30rem;
+  padding: 1.5rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.showroom__sign-fields {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 30rem) {
+  .showroom__sign-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.showroom__field-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+
+.showroom__input {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #c9c7c5;
+  border-radius: 0.25rem;
+  font-size: 0.95rem;
+  color: #181818;
+  background: #ffffff;
+}
+
+.showroom__input:focus {
+  outline: 2px solid #0176d3;
+  outline-offset: 1px;
+  border-color: #0176d3;
+}
+
+.showroom__pad {
+  display: block;
+  margin-bottom: 1.25rem;
+}
+
+.showroom__agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #514f4d;
+  cursor: pointer;
+}
+
+.showroom__agree input {
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.showroom__sign-button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: #0176d3;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.showroom__sign-button:hover:not(:disabled) {
+  background: #014486;
+}
+
+.showroom__sign-button:disabled {
+  background: #c9c7c5;
+  cursor: not-allowed;
+}
+
+/* Confirmation, once accepted. */
+.showroom__signed {
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #c3e6cb;
+  border-left: 4px solid #2e844a;
+  border-radius: 0.35rem;
+  background: #f3faf5;
+}
+
+.showroom__signed-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #2e844a;
+}
+
+.showroom__signed-text {
+  margin-top: 0.35rem;
+  color: #181818;
+}
+
+/* Header */
+
+.showroom__header {
+  padding-bottom: 1.25rem;
+  border-bottom: 3px solid #181818;
+  margin-bottom: 2rem;
+}
+
+.showroom__title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* Reference-style label/value reference row. */
+.showroom__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.25rem;
+  margin-top: 1rem;
+}
+
+.showroom__meta-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+
+.showroom__meta-value {
+  margin-top: 0.15rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Sections */
+
+.showroom__section {
+  margin-bottom: 2.5rem;
+}
+
+.showroom__section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  /* Accent bar, echoing the reference's section markers. */
+  border-left: 3px solid #ff6b35;
+  padding-left: 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.showroom__section-note {
+  font-size: 0.85rem;
+  color: #706e6b;
+  margin: 0 0 0.9rem 0.9rem;
+}
+
+/* Each configured bundle is its own block. */
+.showroom__configured + .showroom__configured {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+.showroom__product-counter {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+}
+
+.showroom__stage {
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+/* Product identity + chips */
+
+.showroom__product {
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid #e5e5e5;
+  border-top: none;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: #ffffff;
+  margin-top: -0.5rem;
+}
+
+.showroom__product-name {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.showroom__product-code {
+  font-size: 0.75rem;
+  color: #8c8c8c;
+  letter-spacing: 0.04em;
+  margin-top: 0.1rem;
+}
+
+.showroom__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+
+.showroom__chip {
+  font-size: 0.72rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: #fff1ea;
+  color: #b3400f;
+  border: 1px solid #ffd9c7;
+  white-space: nowrap;
+}
+
+/* Order summary */
+
+/* Wide tables scroll inside their own container rather than the page. */
+.showroom__table-wrap {
+  overflow-x: auto;
+}
+
+.showroom__table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 26rem;
+}
+
+.showroom__th {
+  text-align: left;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8c8c8c;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #d8d8d8;
+}
+
+.showroom__th_num,
+.showroom__td_num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.showroom__td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.9rem;
+}
+
+.showroom__row_bundle .showroom__td {
+  font-weight: 700;
+}
+
+/* Components read as nested beneath the bundle they belong to. */
+.showroom__row:not(.showroom__row_bundle) .showroom__line-name {
+  padding-left: 1rem;
+  color: #3e3e3c;
+}
+
+.showroom__total-label {
+  padding: 0.9rem 0.75rem;
+  text-align: right;
+  font-weight: 600;
+  border-top: 2px solid #181818;
+}
+
+.showroom__total-value {
+  padding: 0.9rem 0.75rem;
+  text-align: right;
+  font-weight: 700;
+  font-size: 1.15rem;
+  border-top: 2px solid #181818;
+  white-space: nowrap;
+}
+
+.showroom__footnote {
+  font-size: 0.8rem;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+@media (max-width: 40rem) {
+  .showroom {
+    padding: 1.25rem 0.85rem 2.5rem;
+  }
+
+  .showroom__title {
+    font-size: 1.4rem;
+  }
+
+  .showroom__meta {
+    gap: 1.25rem;
+  }
+}

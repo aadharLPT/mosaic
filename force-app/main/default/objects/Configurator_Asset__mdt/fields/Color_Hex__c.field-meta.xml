@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>A hex colour including the hash, e.g. #3E8DB5.</inlineHelpText>
+    <description>Style Rule only: the colour applied to the target while the value is selected.</description>
+    <fullName>Color_Hex__c</fullName>
+    <externalId>false</externalId>
+    <label>Colour</label>
+    <length>20</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

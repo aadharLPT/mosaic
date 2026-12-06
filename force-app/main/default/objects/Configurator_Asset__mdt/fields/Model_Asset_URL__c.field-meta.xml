@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>The Static Resource name of the GLB, e.g. medCartIvPole; on a style rule it swaps the target&apos;s model.</inlineHelpText>
+    <description>Static Resource name or URL of the GLB model to render.</description>
+    <fullName>Model_Asset_URL__c</fullName>
+    <externalId>false</externalId>
+    <label>3D Model</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

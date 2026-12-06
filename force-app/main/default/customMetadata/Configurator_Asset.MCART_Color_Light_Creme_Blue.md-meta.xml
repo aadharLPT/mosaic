@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Cart Colour - Light Creme + Blue</label>
+    <protected>false</protected>
+    <values>
+        <field>Product_Family__c</field>
+        <value xsi:type="xsd:string">Medical_Cart</value>
+    </values>
+    <values>
+        <field>Record_Type__c</field>
+        <value xsi:type="xsd:string">Style Rule</value>
+    </values>
+    <values>
+        <field>Attribute_Code__c</field>
+        <value xsi:type="xsd:string">MCART_CART_COLOR</value>
+    </values>
+    <values>
+        <field>Attribute_Value__c</field>
+        <value xsi:type="xsd:string">Light Creme with Blue Accents</value>
+    </values>
+    <values>
+        <field>Target__c</field>
+        <value xsi:type="xsd:string">frame</value>
+    </values>
+    <values>
+        <field>Color_Hex__c</field>
+        <value xsi:type="xsd:string">#3E8DB5</value>
+    </values>
+    <values>
+        <field>Target_Node__c</field>
+        <value xsi:type="xsd:string">bumper|drawer_pull_*</value>
+    </values>
+</CustomMetadata>

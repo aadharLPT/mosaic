@@ -1,0 +1,24 @@
+<template>
+  <div class="pad">
+    <div class="pad__header">
+      <span class="pad__label">{label}</span>
+      <div class="pad__tools">
+        <button class="pad__tool" type="button" onclick={handleUploadClick}>Upload</button>
+        <span class="pad__divider">|</span>
+        <button class="pad__tool" type="button" onclick={handleClear}>Clear</button>
+      </div>
+    </div>
+
+    <!-- Hidden: the visible control is the Upload button above, so the pad keeps one look. -->
+    <input type="file" accept="image/*" class="pad__file" onchange={handleFileChange} />
+
+    <!-- Touch-action: none in the stylesheet is what stops a finger stroke scrolling the page instead of drawing. -->
+    <canvas class="pad__canvas" onpointerdown={handlePointerDown} onpointermove={handlePointerMove} onpointerup={handlePointerUp} onpointerleave={handlePointerUp}></canvas>
+
+    <p class="pad__hint">Draw above, or upload or paste an image of your signature</p>
+
+    <template if:true={errorMessage}>
+      <p class="pad__error">{errorMessage}</p>
+    </template>
+  </div>
+</template>

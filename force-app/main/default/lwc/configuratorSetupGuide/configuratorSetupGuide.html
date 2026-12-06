@@ -1,0 +1,133 @@
+<template>
+  <div class="guide">
+    <header class="guide__head">
+      <div class="guide__brand">
+        <img class="guide__logo" src={logoUrl} alt="Mosaic" />
+        <div>
+          <p class="guide__eyebrow">Mosaic &middot; Build it part by part, in 3D.</p>
+          <h1 class="guide__title">Setup guide</h1>
+          <p class="guide__sub">
+            Work down the list in order - each step only needs the ones above it. Everything is checked live against this org, so press Re-check after any change in Setup.
+          </p>
+        </div>
+      </div>
+      <button class="slds-button slds-button_neutral guide__refresh" onclick={handleRefresh} disabled={isLoading}>Re-check</button>
+    </header>
+
+    <template if:true={hasSteps}>
+      <div class="guide__progress">
+        <div class="guide__progress-track"><div class="guide__progress-fill" style={progressStyle}></div></div>
+        <span class="guide__progress-label">{progressLabel}</span>
+      </div>
+    </template>
+
+    <template if:true={isLoading}>
+      <div class="guide__loading">Checking this org...</div>
+    </template>
+
+    <template if:true={errorMessage}>
+      <div class="guide__alert guide__alert_error">{errorMessage}</div>
+    </template>
+
+    <template if:true={noticeMessage}>
+      <div class="guide__alert guide__alert_ok">{noticeMessage}</div>
+    </template>
+
+    <ol class="guide__list">
+      <template for:each={steps} for:item="step">
+        <li key={step.key} class={step.cardClass}>
+          <div class={step.markerClass}>{step.marker}</div>
+          <div class="guide__body">
+            <div class="guide__row">
+              <h2 class="guide__step-title">{step.title}</h2>
+              <span class={step.badgeClass}>{step.statusLabel}</span>
+            </div>
+            <p class="guide__why">{step.why}</p>
+            <p class="guide__detail">{step.detail}</p>
+
+            <template if:true={step.hasWalkthrough}>
+              <ol class="guide__walk">
+                <template for:each={step.walkthroughItems} for:item="item">
+                  <li key={item.id} class="guide__walk-item">
+                    <span class="guide__walk-num">{item.number}</span>
+                    <div class="guide__walk-body">
+                      <template if:true={item.hasPath}>
+                        <div class="guide__crumbs">
+                          <template for:each={item.segments} for:item="segment">
+                            <span key={segment.id} class="guide__crumb">{segment.label}</span>
+                          </template>
+                        </div>
+                      </template>
+                      <p class="guide__walk-text">{item.text}</p>
+                    </div>
+                  </li>
+                </template>
+              </ol>
+            </template>
+
+            <template if:true={step.showSettingsForm}>
+              <div class="guide__form">
+                <label class="guide__label"
+                  >Showroom base URL <input class="guide__input" type="url" placeholder="https://yourcompany.my.site.com" value={baseUrlInput} onchange={handleBaseUrlChange}
+                /></label>
+                <label class="guide__label"
+                  >Link expiry (days) <input class="guide__input guide__input_short" type="number" min="1" value={expiryInput} onchange={handleExpiryChange}
+                /></label>
+                <button class="slds-button slds-button_brand guide__save" onclick={handleSaveSettings} disabled={isLoading}>Save</button>
+              </div>
+            </template>
+
+            <template if:true={step.showLoadDemoData}>
+              <div class="guide__form">
+                <button class="slds-button slds-button_brand guide__act" onclick={handleLoadDemoData} disabled={seedRunning}>{loadDemoButtonLabel}</button>
+                <p class="guide__hint guide__seed-hint">
+                  Creates the packaged Medical Cart demo product: products, pricing, catalogue, component groups and attributes. Safe to press again.
+                </p>
+                <template if:true={hasSeedResults}>
+                  <ul class="guide__seed-list">
+                    <template for:each={seedResults} for:item="result">
+                      <li key={result.name} class={result.state}>
+                        <span class="guide__seed-name">{result.name}</span>
+                        <span class="guide__seed-status">{result.statusLabel}</span>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+              </div>
+            </template>
+
+            <div class="guide__actions">
+              <template if:true={step.showAccessAction}>
+                <button class="slds-button slds-button_brand guide__act" onclick={handleApplyAccess} disabled={isLoading}>{step.actionLabel}</button>
+              </template>
+              <template if:true={step.showDocBuilderAction}>
+                <button class="slds-button slds-button_brand guide__act" onclick={handleApplyDocumentBuilder} disabled={isLoading}>{step.actionLabel}</button>
+              </template>
+              <template if:true={step.showFlowActivationAction}>
+                <button class="slds-button slds-button_brand guide__act" onclick={handleActivateFlow} disabled={isLoading}>{step.actionLabel}</button>
+              </template>
+              <template if:true={step.showTestCallout}>
+                <button class="slds-button slds-button_brand guide__act" onclick={handleTestCallout} disabled={isLoading}>Test callout</button>
+              </template>
+              <template if:true={step.showCreateTemplate}>
+                <button class="slds-button slds-button_brand guide__act" onclick={handleCreateTemplate} disabled={isLoading}>Create template</button>
+              </template>
+              <template if:true={step.showMarkComplete}>
+                <button class="slds-button slds-button_neutral guide__act" data-key={step.key} onclick={handleMarkComplete} disabled={isLoading}>Mark as complete</button>
+              </template>
+              <template if:true={step.showUnmark}>
+                <button class="slds-button slds-button_neutral guide__act" data-key={step.key} onclick={handleUnmark} disabled={isLoading}>Mark as not done</button>
+              </template>
+              <template if:true={step.setupPath}>
+                <a class="guide__link" href={step.setupPath} target="_blank" rel="noopener noreferrer">Open {step.setupLabel} &nearr;</a>
+              </template>
+              <template if:true={step.quickFind}>
+                <span class="guide__hint">Quick Find: {step.quickFind}</span>
+              </template>
+            </div>
+          </div>
+        </li>
+      </template>
+    </ol>
+  </div>
+</template>

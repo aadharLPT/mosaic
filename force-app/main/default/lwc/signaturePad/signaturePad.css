@@ -1,0 +1,73 @@
+.pad {
+  border: 1px solid #c9c7c5;
+  border-radius: 0.25rem;
+  background: #ffffff;
+}
+
+.pad__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.pad__label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8c8c8c;
+}
+
+.pad__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pad__tool {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #0176d3;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.pad__tool:hover {
+  text-decoration: underline;
+}
+
+.pad__divider {
+  color: #dddbda;
+  font-size: 0.8125rem;
+}
+
+/* The visible control is the Upload button; this stays in the DOM only to be clicked. */
+.pad__file {
+  display: none;
+}
+
+/* Touch-action: none is load-bearing: without it a finger drag scrolls the page instead of drawing. */
+.pad__canvas {
+  display: block;
+  width: 100%;
+  height: 9rem;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad__hint {
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.75rem;
+  color: #8c8c8c;
+}
+
+.pad__error {
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #ba0517;
+}

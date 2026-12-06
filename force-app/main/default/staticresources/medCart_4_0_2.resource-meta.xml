@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StaticResource xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Medical Cart 3D model with 4 x 3in, 0 x 6in and 2 x 10in drawers.</description>
+    <cacheControl>Public</cacheControl>
+    <contentType>model/gltf-binary</contentType>
+</StaticResource>

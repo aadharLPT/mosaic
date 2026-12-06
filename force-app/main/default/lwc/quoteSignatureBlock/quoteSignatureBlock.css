@@ -1,0 +1,140 @@
+/* Print-first, table-based, sharing quoteConfigurationSection's palette. */
+.sg {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #16202c;
+  font-size: 11px;
+  line-height: 1.45;
+  page-break-inside: avoid;
+}
+
+.sg-eyebrow {
+  margin: 0 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #16202c;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* Already signed. */
+
+.sg-accepted {
+  border: 1px solid #e3e8ee;
+  border-radius: 4px;
+  background: #f8fafb;
+  padding: 12px 14px;
+}
+
+.sg-accepted-head {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+}
+
+.sg-accepted-title {
+  padding: 0;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.sg-badge-cell {
+  padding: 0;
+  text-align: right;
+}
+
+.sg-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 9px;
+  background: #1c7a4a;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The captured mark sits on white with only a baseline rule. */
+.sg-mark {
+  background: #ffffff;
+  border-bottom: 1px solid #b9c3ce;
+  padding: 6px 4px 4px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.sg-mark-image {
+  display: block;
+  max-width: 100%;
+}
+
+.sg-meta {
+  border-collapse: collapse;
+}
+
+.sg-meta-label {
+  padding: 2px 16px 2px 0;
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #667585;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.sg-meta-value {
+  padding: 2px 0;
+  font-weight: bold;
+  vertical-align: top;
+}
+
+.sg-note {
+  margin: 9px 0 0;
+  font-size: 9px;
+  line-height: 1.4;
+  color: #667585;
+}
+
+/* Not yet signed. */
+
+.sg-columns {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sg-col {
+  width: 50%;
+  vertical-align: top;
+  padding-right: 28px;
+}
+
+.sg-col-last {
+  padding-right: 0;
+}
+
+.sg-col-title {
+  margin: 0 0 14px;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #667585;
+}
+
+/* The rule comes first with the label under it, the way an executed contract reads. */
+.sg-rule {
+  border-bottom: 1px solid #16202c;
+  height: 30px;
+}
+
+.sg-rule-tight {
+  height: 22px;
+}
+
+.sg-rule-label {
+  margin: 3px 0 12px;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: #667585;
+}

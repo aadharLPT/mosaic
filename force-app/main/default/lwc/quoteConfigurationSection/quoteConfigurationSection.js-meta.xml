@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Quote document section with the 3D drawing and chosen options of each configured product.</description>
+    <apiVersion>64.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Configured Build (3D)</masterLabel>
+    <targets>
+        <target>lightning__ServiceDocument</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__ServiceDocument">
+            <property name="heading" type="String" label="Section heading" default="Configured build" description="Title shown above the drawings." />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

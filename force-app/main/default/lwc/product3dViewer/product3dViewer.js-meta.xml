@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Three.js viewer that renders the configured product inside the RCA configurator.</description>
+    <apiVersion>64.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>3D Product Configurator Viewer</masterLabel>
+    <targets>
+        <target>lightning__FlowScreen</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__FlowScreen">
+            <property
+        name="nativeSalesTransactionItems"
+        type="apex://ProductConfig.SalesTransactionItem[]"
+        role="inputOnly"
+        label="Data Manager Sales Transaction Items"
+        description="Bind to S01_DataManager.salesTransactionItems, the live line list."
+      />
+            <property
+        name="pendingAddedNodes"
+        type="apex://ProductConfig.SalesTransactionItem"
+        role="outputOnly"
+        label="Nodes To Add (output)"
+        description="Deprecated and unused."
+      />
+            <property
+        name="placementMode"
+        type="Boolean"
+        role="inputOnly"
+        label="Placement Mode (admin authoring) - prefer the Custom Setting"
+        description="Usually blank; the Configurator Admin custom setting controls the Arrange tools."
+      />
+            <property
+        name="rootProductId"
+        type="String"
+        role="inputOnly"
+        label="Root Product Id"
+        description="Bind to S01_DataManager.rootProductId so one flow serves every product."
+      />
+            <property
+        name="productFamily"
+        type="String"
+        role="inputOnly"
+        label="Product Family (offline override)"
+        description="Optional family override for hosts with no Data Manager."
+      />
+            <property name="transactionId" type="String" role="inputOnly" label="Transaction Id" description="Bind to configuratorContext.transactionId (the Quote Id)." />
+            <property name="transactionLineId" type="String" role="inputOnly" label="Transaction Line Id" description="Bind to configuratorContext.transactionLineId." />
+            <property name="accountId" type="String" role="inputOnly" label="Account Id (optional)" description="Optional Quote AccountId for product qualification rules." />
+            <property
+        name="nativeContextMetadata"
+        type="String"
+        role="inputOnly"
+        label="Data Manager Context Metadata (recommended)"
+        description="Bind to S01_DataManager.contextMetadata."
+      />
+            <property
+        name="nativeContextId"
+        type="String"
+        role="inputOnly"
+        label="Native Configurator Context Id (deprecated - leave blank)"
+        description="Deprecated and unused."
+      />
+            <property
+        name="useMockBridge"
+        type="Boolean"
+        role="inputOnly"
+        label="Use Offline Mock Bridge"
+        default="false"
+        description="Runs against the offline mock bridge with no RCA calls."
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StaticResource xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Medical Cart 3D model: large storage bin.</description>
+    <cacheControl>Public</cacheControl>
+    <contentType>application/octet-stream</contentType>
+</StaticResource>

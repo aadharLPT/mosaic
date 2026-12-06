@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<StaticResource xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Document Builder quote template that the setup guide creates in the org.</description>
+    <cacheControl>Private</cacheControl>
+    <contentType>application/json</contentType>
+</StaticResource>

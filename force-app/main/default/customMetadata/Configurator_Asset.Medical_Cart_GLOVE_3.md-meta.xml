@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Triple Glove Box Holder</label>
+    <protected>false</protected>
+    <values>
+        <field>Product_Family__c</field>
+        <value xsi:type="xsd:string">Medical_Cart</value>
+    </values>
+    <values>
+        <field>Record_Type__c</field>
+        <value xsi:type="xsd:string">Part</value>
+    </values>
+    <values>
+        <field>Sequence__c</field>
+        <value xsi:type="xsd:double">32</value>
+    </values>
+    <values>
+        <field>Option_Code__c</field>
+        <value xsi:type="xsd:string">GLOVE-3</value>
+    </values>
+    <values>
+        <field>Is_Frame__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Mode__c</field>
+        <value xsi:nil="true" />
+    </values>
+    <values>
+        <field>Step_Key__c</field>
+        <value xsi:type="xsd:string">Accessories</value>
+    </values>
+    <values>
+        <field>Slot_Size__c</field>
+        <value xsi:nil="true" />
+    </values>
+    <values>
+        <field>Model_Asset_URL__c</field>
+        <value xsi:type="xsd:string">medCartGloveBoxHolder</value>
+    </values>
+    <values>
+        <field>Position__c</field>
+        <value xsi:type="xsd:string">0.43,0.28,0.01</value>
+    </values>
+    <values>
+        <field>Rotation__c</field>
+        <value xsi:nil="true" />
+    </values>
+</CustomMetadata>

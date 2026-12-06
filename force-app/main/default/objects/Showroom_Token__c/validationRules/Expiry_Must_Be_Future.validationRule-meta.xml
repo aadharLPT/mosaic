@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Prevents creating a link whose expiry is already in the past.</description>
+    <fullName>Expiry_Must_Be_Future</fullName>
+    <active>true</active>
+    <errorConditionFormula>ISNEW() &amp;&amp; Expiry__c &lt;= NOW()</errorConditionFormula>
+    <errorDisplayField>Expiry__c</errorDisplayField>
+    <errorMessage>Expiry must be in the future.</errorMessage>
+</ValidationRule>

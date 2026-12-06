@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtlClntAppOauthSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+    <commaSeparatedOauthScopes>Api</commaSeparatedOauthScopes>
+    <externalClientApplication>Self_Org_Client</externalClientApplication>
+    <isFirstPartyAppEnabled>false</isFirstPartyAppEnabled>
+    <label>Self_Org_Client_oauth</label>
+    <oauthLink>00Dhg0000040HPx:888hg000000JhHO</oauthLink>
+</ExtlClntAppOauthSettings>

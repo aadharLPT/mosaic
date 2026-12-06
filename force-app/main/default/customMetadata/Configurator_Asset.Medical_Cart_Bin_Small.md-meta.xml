@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>MCART-BIN - Small (12080)</label>
+    <protected>false</protected>
+    <values>
+        <field>Product_Family__c</field>
+        <value xsi:type="xsd:string">Medical_Cart</value>
+    </values>
+    <values>
+        <field>Record_Type__c</field>
+        <value xsi:type="xsd:string">Style Rule</value>
+    </values>
+    <values>
+        <field>Sequence__c</field>
+        <value xsi:type="xsd:double">70</value>
+    </values>
+    <values>
+        <field>Attribute_Code__c</field>
+        <value xsi:type="xsd:string">MCART_BIN_SIZE</value>
+    </values>
+    <values>
+        <field>Attribute_Value__c</field>
+        <value xsi:type="xsd:string">Small (12080)</value>
+    </values>
+    <values>
+        <field>Target__c</field>
+        <value xsi:type="xsd:string">MCART-BIN</value>
+    </values>
+    <values>
+        <field>Color_Hex__c</field>
+        <value xsi:nil="true" />
+    </values>
+    <values>
+        <field>Model_Asset_URL__c</field>
+        <value xsi:type="xsd:string">medCartBinSmall</value>
+    </values>
+    <values>
+        <field>Position__c</field>
+        <value xsi:type="xsd:string">0,0.42,-0.353</value>
+    </values>
+    <values>
+        <field>Rotation__c</field>
+        <value xsi:nil="true" />
+    </values>
+</CustomMetadata>

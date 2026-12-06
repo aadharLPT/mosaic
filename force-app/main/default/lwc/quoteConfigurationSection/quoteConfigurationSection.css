@@ -1,0 +1,205 @@
+/* Print-first styling: table-based with no flexbox or grid. */
+.cfg {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #16202c;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cfg-eyebrow {
+  /* Never left alone at the foot of a page with its content on the next one. */
+  page-break-after: avoid;
+  margin: 0 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #16202c;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #16202c;
+}
+
+/* Deliberately breakable: a build taller than a page cannot be placed at all, which empties the page before it. */
+.cfg-build {
+  margin-bottom: 20px;
+}
+
+.cfg-lead {
+  page-break-inside: avoid;
+}
+
+.cfg-head {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+}
+
+.cfg-name {
+  font-size: 14px;
+  font-weight: bold;
+  color: #16202c;
+  vertical-align: bottom;
+  padding: 0;
+}
+
+.cfg-caption {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #eef1f5;
+  color: #667585;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.cfg-code {
+  text-align: right;
+  vertical-align: bottom;
+  padding: 0;
+  color: #667585;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.cfg-stage {
+  background: #f4f6f8;
+  border: 1px solid #e3e8ee;
+  border-radius: 4px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.cfg-image {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+/* One row per part, boxed in a bordered card. */
+.cfg-detail-wrap {
+  margin-top: 12px;
+  border: 1px solid #dfe4ea;
+  border-radius: 4px;
+  /* No overflow: hidden here - it makes the card a self-contained box. */
+}
+
+.cfg-detail {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* The column header repeats on each page the table continues onto. */
+.cfg-detail thead {
+  display: table-header-group;
+}
+
+.cfg-detail tbody {
+  display: table-row-group;
+}
+
+.cfg-detail-th {
+  padding: 7px 12px;
+  background: #1f2a37;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cfg-detail-th-name {
+  width: 46%;
+  text-align: left;
+}
+
+.cfg-detail-th-value {
+  width: 54%;
+  text-align: right;
+}
+
+/* A row is the smallest thing that must not split. */
+.cfg-row {
+  page-break-inside: avoid;
+}
+
+.cfg-row td {
+  padding: 7px 12px;
+  border-bottom: 1px solid #eef1f5;
+  vertical-align: top;
+}
+
+.cfg-row:last-child td {
+  border-bottom: none;
+}
+
+/* Striping is computed in JS, never via :nth-child, which a PDF converter can ignore silently. */
+.cfg-row-alt td {
+  background: #f7f9fb;
+}
+
+.cfg-item-name {
+  color: #16202c;
+}
+
+/* The base row is the product itself, not a component, so it is styled distinctly. */
+.cfg-row-base td {
+  background: #eef2f6;
+  border-bottom: 1px solid #cfd7e0;
+}
+
+.cfg-row-base .cfg-item-name {
+  font-weight: bold;
+}
+
+.cfg-base-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #667585;
+  font-size: 8px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.cfg-item-value {
+  text-align: right;
+}
+
+/* Several attributes can land on one part, so each is its own stacked line. */
+.cfg-detail-line {
+  margin-bottom: 3px;
+}
+
+.cfg-detail-line:last-child {
+  margin-bottom: 0;
+}
+
+.cfg-detail-value {
+  display: block;
+  color: #16202c;
+  font-weight: bold;
+}
+
+.cfg-detail-label {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  color: #93a1b0;
+}
+
+/* A part with no attribute reads "Standard", since an empty cell beside a filled one looks like missing data. */
+.cfg-detail-empty {
+  font-size: 10px;
+  font-style: italic;
+  color: #b5bfca;
+}

@@ -1,0 +1,550 @@
+:host {
+  display: block;
+  --showroom-brand: #0176d3;
+  --showroom-brand-soft: #eef5fd;
+  --showroom-border: #e5e5e5;
+  --showroom-rule: #eceaea;
+  --showroom-muted: #706e6b;
+  --showroom-ink: #181818;
+  --showroom-green: #2e844a;
+  --showroom-amber: #dd7a01;
+}
+
+.showroom {
+  padding: 1rem 1.25rem 1.25rem;
+  color: var(--showroom-ink);
+}
+
+.showroom-loading {
+  position: relative;
+  min-height: 6rem;
+}
+
+/* Header: what this panel is, in every state */
+
+.showroom-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.showroom-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--showroom-brand);
+  flex-shrink: 0;
+}
+
+.showroom-header-text {
+  min-width: 0;
+}
+
+.showroom-heading {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.showroom-lede {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #514f4d;
+}
+
+/* The link, and the one thing a rep opens this panel to do */
+
+/* Copy sits INSIDE the card. */
+.showroom-link-card {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border: 1px solid #dddbda;
+  border-radius: 0.5rem;
+  background: #fafaf9;
+}
+
+/* Confirms the mint actually happened. */
+.showroom-created {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--showroom-green);
+}
+
+.showroom-created + .showroom-link-card {
+  margin-top: 0.5rem;
+}
+
+.showroom-created-icon {
+  --sds-c-icon-color-foreground-default: var(--showroom-green);
+}
+
+.showroom-link-icon {
+  flex-shrink: 0;
+}
+
+.showroom-link-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.78125rem;
+  color: #514f4d;
+}
+
+.showroom-copy {
+  flex-shrink: 0;
+}
+
+.showroom-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--showroom-muted);
+}
+
+.showroom-dot {
+  color: #c9c7c5;
+}
+
+/* Accepted: the state of the deal, before any action */
+
+.showroom-signed {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid #b6e0c2;
+  border-radius: 0.5rem;
+  background: #f4faf6;
+}
+
+/* The signature itself is the identifying thing in this card. */
+.showroom-signed-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 2.5rem;
+  border: 1px solid #cfe8d7;
+  border-radius: 0.375rem;
+  background: #ffffff;
+}
+
+.showroom-signature {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.1875rem;
+}
+
+.showroom-signed-check {
+  position: absolute;
+  right: -0.3125rem;
+  bottom: -0.3125rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  border: 2px solid #f4faf6;
+  background: var(--showroom-green);
+}
+
+.showroom-signed-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.showroom-signed-state {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--showroom-green);
+}
+
+.showroom-signed-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showroom-signed-email {
+  font-size: 0.75rem;
+  color: var(--showroom-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showroom-signed-date {
+  flex-shrink: 0;
+  align-self: flex-start;
+  font-size: 0.75rem;
+  color: var(--showroom-green);
+}
+
+/* The quote has moved past this acceptance. */
+.showroom-signed_stale {
+  border-color: #f0d6a0;
+  background: #fefaf4;
+}
+
+.showroom-signed_stale .showroom-signed-thumb {
+  border-color: #ecd9b4;
+}
+
+.showroom-signed_stale .showroom-signed-check {
+  border-color: #fefaf4;
+  background: var(--showroom-amber);
+}
+
+.showroom-signed-state_stale,
+.showroom-signed-date_stale {
+  color: #8c4b02;
+}
+
+.showroom-drift {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4375rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: #8c4b02;
+}
+
+.showroom-drift-icon {
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+}
+
+/* Sections: a rule and a quiet heading, not a nested card */
+
+.showroom-section,
+.showroom-links {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--showroom-border);
+}
+
+.showroom-section-title {
+  margin-bottom: 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--showroom-muted);
+}
+
+/* The two named outcomes */
+
+.showroom-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.showroom-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.6875rem 0.875rem;
+  border: 1px solid var(--showroom-border);
+  border-radius: 0.5rem;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.showroom-choice_selected {
+  border-color: var(--showroom-brand);
+  background: var(--showroom-brand-soft);
+}
+
+/* Amber, not brand blue: this branch withdraws an acceptance the customer has already given. */
+.showroom-choice_warning {
+  border-color: #f0d6a0;
+  background: #fefaf4;
+}
+
+/* The native radio is kept for keyboard and screen-reader behaviour and hidden visually. */
+.showroom-choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.showroom-choice-mark {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  border: 1px solid #a8a8a8;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.showroom-choice_selected .showroom-choice-mark {
+  border-color: var(--showroom-brand);
+  border-width: 5px;
+}
+
+.showroom-choice_warning .showroom-choice-mark {
+  border-color: var(--showroom-amber);
+  border-width: 5px;
+}
+
+/* Focus has to be visible on the ring, since the input it belongs to is off screen. */
+.showroom-choice-input:focus + .showroom-choice-mark {
+  box-shadow: 0 0 0 3px rgba(1, 118, 211, 0.25);
+}
+
+.showroom-choice-text {
+  display: block;
+  min-width: 0;
+}
+
+.showroom-choice-title {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.showroom-choice-desc {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #514f4d;
+}
+
+.showroom-note-warning {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #8c4b02;
+}
+
+/* The passcode switch: label and consequence left, switch right */
+
+.showroom-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--showroom-rule);
+}
+
+.showroom-switch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.showroom-switch-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.showroom-switch-sub {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--showroom-muted);
+}
+
+/* Every dimension is stated here, so no global stylesheet can size this row's control. */
+.showroom-switch {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  width: 2.75rem;
+  cursor: pointer;
+}
+
+.showroom-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+
+.showroom-switch-track {
+  display: block;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: 0.75rem;
+  background: #c9c7c5;
+  transition: background 0.15s ease-in-out;
+}
+
+.showroom-switch-knob {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.1875rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease-in-out;
+}
+
+.showroom-switch-input:checked + .showroom-switch-track {
+  background: var(--showroom-brand);
+}
+
+.showroom-switch-input:checked + .showroom-switch-track .showroom-switch-knob {
+  transform: translateX(1.25rem);
+}
+
+/* The input is invisible, so focus has to land on the track or keyboard users lose the control. */
+.showroom-switch-input:focus + .showroom-switch-track {
+  box-shadow: 0 0 0 3px rgba(1, 118, 211, 0.25);
+}
+
+/* Named locally rather than borrowing slds-assistive-text. */
+.showroom-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.showroom-recipient {
+  margin-top: 0.75rem;
+}
+
+.showroom-hint {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--showroom-muted);
+}
+
+.showroom-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.showroom-create {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.showroom-error {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: #ba0517;
+}
+
+/* Link list */
+
+.showroom-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--showroom-border);
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.showroom-link-row + .showroom-link-row {
+  margin-top: 0.5rem;
+}
+
+.showroom-link-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.showroom-link-row-name {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Flex with a gap, not inline text. */
+.showroom-link-row-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--showroom-muted);
+}
+
+.showroom-link-row-action {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.showroom-state {
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.75rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #f3f2f2;
+  color: var(--showroom-muted);
+}
+
+.showroom-state_live {
+  background: #ebf7ee;
+  color: #1b7a3d;
+}
+
+/* Signed is live too, so it needs a colour of its own. */
+.showroom-state_signed {
+  background: var(--showroom-brand-soft);
+  color: #0b5cab;
+}
+
+.showroom-note {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--showroom-muted);
+}

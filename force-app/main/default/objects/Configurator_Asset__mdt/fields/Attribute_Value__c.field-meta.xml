@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>The value exactly as it appears in the picklist, e.g. Extreme Blue.</inlineHelpText>
+    <description>Style Rule only: the attribute value that switches this rule on.</description>
+    <fullName>Attribute_Value__c</fullName>
+    <externalId>false</externalId>
+    <label>Is Set To</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

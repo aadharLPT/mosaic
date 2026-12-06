@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>One expiring access token per Virtual Showroom link.</description>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <enableActivities>false</enableActivities>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+    <label>Virtual Showroom Token</label>
+    <nameField>
+        <displayFormat>VST-{00000000}</displayFormat>
+        <label>Virtual Showroom Token Name</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Virtual Showroom Tokens</pluralLabel>
+    <sharingModel>Private</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

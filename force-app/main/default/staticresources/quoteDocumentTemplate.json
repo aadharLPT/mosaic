@@ -1,0 +1,125 @@
+{
+  "masterLabel": "Mosaic Quote",
+  "parentFlexiPage": "runtime_sales_quotes__Quote_sd_L_default",
+  "sobjectType": "Quote",
+  "type": "ServiceDocument",
+  "template": {
+    "name": "runtime_service_fieldservice:headerBodyFooterDocumentTemplate",
+    "properties": [
+      { "name": "includeFooter", "value": "false" },
+      { "name": "includeHeader", "value": "true" },
+      { "name": "orientation", "value": "portrait" },
+      { "name": "pageSize", "value": "letter" }
+    ]
+  },
+  "flexiPageRegions": [
+    { "name": "header", "type": "Region", "mode": "Replace", "itemInstances": [] },
+    {
+      "name": "summaryLeftColumn",
+      "type": "Facet",
+      "mode": "Replace",
+      "itemInstances": [
+        { "fieldInstance": { "fieldItem": "Record.QuoteNumber", "identifier": "quoteNumber" } },
+        {
+          "fieldInstance": {
+            "fieldItem": "Record.BillingName",
+            "identifier": "billingName",
+            "visibilityRule": { "criteria": [{ "leftValue": "{!Record.BillingName}", "operator": "NE" }] }
+          }
+        },
+        {
+          "fieldInstance": {
+            "fieldItem": "Record.BillingAddress",
+            "identifier": "billingAddress",
+            "visibilityRule": { "criteria": [{ "leftValue": "{!Record.BillingStreet}", "operator": "NE" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "summaryRightColumn",
+      "type": "Facet",
+      "mode": "Replace",
+      "itemInstances": [
+        { "fieldInstance": { "fieldItem": "Record.LastModifiedDate", "identifier": "lastModifiedDate" } },
+        {
+          "fieldInstance": {
+            "fieldItem": "Record.ShippingName",
+            "identifier": "shippingName",
+            "visibilityRule": { "criteria": [{ "leftValue": "{!Record.ShippingName}", "operator": "NE" }] }
+          }
+        },
+        {
+          "fieldInstance": {
+            "fieldItem": "Record.ShippingAddress",
+            "identifier": "shippingAddress",
+            "visibilityRule": { "criteria": [{ "leftValue": "{!Record.ShippingStreet}", "operator": "NE" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "summaryInfo",
+      "type": "Facet",
+      "mode": "Replace",
+      "itemInstances": [
+        {
+          "componentInstance": {
+            "componentName": "flexipage:gridColumn",
+            "identifier": "summary_left",
+            "componentInstanceProperties": [
+              { "name": "body", "value": "summaryLeftColumn" },
+              { "name": "colWidth", "value": "6" }
+            ]
+          }
+        },
+        {
+          "componentInstance": {
+            "componentName": "flexipage:gridColumn",
+            "identifier": "summary_right",
+            "componentInstanceProperties": [
+              { "name": "body", "value": "summaryRightColumn" },
+              { "name": "colWidth", "value": "6" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "type": "Region",
+      "mode": "Replace",
+      "itemInstances": [
+        {
+          "componentInstance": {
+            "componentName": "flexipage:grid",
+            "identifier": "summary_info",
+            "componentInstanceProperties": [{ "name": "columns", "value": "summaryInfo" }]
+          }
+        },
+        {
+          "componentInstance": {
+            "componentName": "__NS__:quoteConfigurationSection",
+            "identifier": "quoteConfigurationSection",
+            "componentInstanceProperties": [{ "name": "heading", "value": "Configured build" }]
+          }
+        },
+        {
+          "componentInstance": {
+            "componentName": "__NS__:quoteLineTable",
+            "identifier": "quoteLineTable",
+            "componentInstanceProperties": [{ "name": "heading", "value": "Quote summary" }]
+          }
+        },
+        {
+          "componentInstance": {
+            "componentName": "__NS__:quoteSignatureBlock",
+            "identifier": "quoteSignatureBlock",
+            "componentInstanceProperties": [{ "name": "heading", "value": "Acceptance" }]
+          }
+        }
+      ]
+    },
+    { "name": "footer", "type": "Region", "mode": "Replace", "itemInstances": [] }
+  ]
+}

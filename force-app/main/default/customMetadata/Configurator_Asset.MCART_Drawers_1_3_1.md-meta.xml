@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Drawers 1 x 3in + 3 x 6in + 1 x 10in</label>
+    <protected>false</protected>
+    <values>
+        <field>Product_Family__c</field>
+        <value xsi:type="xsd:string">Medical_Cart</value>
+    </values>
+    <values>
+        <field>Record_Type__c</field>
+        <value xsi:type="xsd:string">Style Rule</value>
+    </values>
+    <values>
+        <field>Attribute_Code__c</field>
+        <value xsi:type="xsd:string">MCART_DRAWER_LAYOUT</value>
+    </values>
+    <values>
+        <field>Attribute_Value__c</field>
+        <value xsi:type="xsd:string">1 x 3in + 3 x 6in + 1 x 10in</value>
+    </values>
+    <values>
+        <field>Target__c</field>
+        <value xsi:type="xsd:string">frame</value>
+    </values>
+    <values>
+        <field>Model_Asset_URL__c</field>
+        <value xsi:type="xsd:string">medCart_1_3_1</value>
+    </values>
+</CustomMetadata>

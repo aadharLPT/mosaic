@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Rich text with the saved 3D snapshot images, used by the classic quote template.</description>
+    <fullName>Saved_Configuration__c</fullName>
+    <label>Saved Configuration</label>
+    <length>32768</length>
+    <trackTrending>false</trackTrending>
+    <type>Html</type>
+    <visibleLines>10</visibleLines>
+</CustomField>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>Optional; only needed for AR on iPhone and iPad.</inlineHelpText>
+    <description>Optional USDZ model for AR on iPhone and iPad.</description>
+    <fullName>Usdz_Asset_URL__c</fullName>
+    <externalId>false</externalId>
+    <label>USDZ Model (AR)</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

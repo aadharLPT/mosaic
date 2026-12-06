@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<RevenueManagementSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+    <enableAsIsRenewals>false</enableAsIsRenewals>
+    <enableAutoAddDerivedAsset>true</enableAutoAddDerivedAsset>
+    <enableCoreCPQ>true</enableCoreCPQ>
+    <enableDeltaPricing>false</enableDeltaPricing>
+    <enableRampDeal>true</enableRampDeal>
+    <enableRevUnifiedSetup>false</enableRevUnifiedSetup>
+    <enableTransactionCloning>false</enableTransactionCloning>
+    <enableTransactionProcessor>false</enableTransactionProcessor>
+    <groupsEnabled>true</groupsEnabled>
+    <relaxUniqueCipValidation>false</relaxUniqueCipValidation>
+    <skipOrgSttPricing>false</skipOrgSttPricing>
+</RevenueManagementSettings>

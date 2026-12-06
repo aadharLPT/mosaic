@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>Tick on the product itself and leave clear on every add-on.</inlineHelpText>
+    <description>Part only: marks the base product row, exactly one per product family.</description>
+    <fullName>Is_Frame__c</fullName>
+    <externalId>false</externalId>
+    <label>Is Base Product</label>
+    <defaultValue>false</defaultValue>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

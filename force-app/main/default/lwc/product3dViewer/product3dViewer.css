@@ -1,0 +1,360 @@
+/* This component sits inside the native configurator screen and fills the full width of the column the flow gives it. */
+.viewer-card {
+  display: block;
+  width: 100%;
+}
+
+/* One panel containing the toolbar and canvas, filling the column the flow gives us. */
+.viewer-panel {
+  border: 1px solid #e5e5e5;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+/* Product name left, chips and controls right, with the chips taking the slack so the button stays pinned to the right edge. */
+/* One line, always: wrapping defeats the chip measurement entirely. */
+.viewer-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #f0f0f0;
+  background: #ffffff;
+  min-height: 2.25rem;
+}
+
+/* Margin-right: auto pins everything else to the right edge, and must live here. */
+.viewer-header__title {
+  flex: 0 0 auto;
+  margin-right: auto;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: #2b2b2b;
+  white-space: nowrap;
+}
+
+/* Clipped rather than wrapped. */
+/* One line, never wrapping: the component measures what fits and hides the rest, so a wrap would fight that measurement. */
+.viewer-header__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  /* `0` basis, not `auto`: with `auto` the row demands its full content width and shoves the controls off the line before it will shrink. */
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+
+.viewer-chip {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #f4f4f4;
+  border: 1px solid #e8e8e8;
+  color: #5c5c5c;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.6;
+  padding: 0.05rem 0.5rem;
+  white-space: nowrap;
+}
+
+.viewer-header__button {
+  flex: 0 0 auto;
+  border: 1px solid #0176d3;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0176d3;
+  font-size: 0.75rem;
+  font-weight: 400;
+  padding: 0.2rem 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.viewer-header__button:hover {
+  background: #f2f8fd;
+}
+
+/* Gear + its dropdown. */
+.viewer-tools {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.viewer-tools__gear {
+  border: 1px solid #d8d8d8;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #514f4d;
+  width: 1.6rem;
+  height: 1.6rem;
+  line-height: 1;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.viewer-tools__gear:hover {
+  background: #f2f8fd;
+  border-color: #0176d3;
+  color: #0176d3;
+}
+
+.viewer-tools__menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  z-index: 20;
+  min-width: 9rem;
+  background: #ffffff;
+  border: 1px solid #d8d8d8;
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  padding: 0.2rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer-tools__item {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.78rem;
+  color: #181818;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.viewer-tools__item:hover {
+  background: #f3f3f3;
+}
+
+.viewer-header__button:disabled {
+  border-color: #c9c9c9;
+  color: #939393;
+  background: #f7f7f7;
+  cursor: not-allowed;
+}
+
+.viewer-header__status {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  color: #2e844a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 14rem;
+}
+
+/* Positioning context for the hotspot layer. */
+.viewer-stage {
+  position: relative;
+  width: 100%;
+  height: 420px;
+}
+
+/* Configurator modal only: yields height on a short window so the pinned panel fits between the modal's header and footer. */
+.viewer-stage_fit {
+  height: clamp(220px, calc(100vh - 490px), 420px);
+}
+
+/* Fixed to the viewport by pinToViewport() while the page scrolls past. */
+.viewer-pin__body {
+  background: #ffffff;
+}
+
+/* Matches SCENE_BACKGROUND in product3dViewer.js. */
+.viewer-container {
+  width: 100%;
+  height: 100%;
+  background: #fafaf9;
+}
+
+.viewer-container canvas {
+  display: block;
+}
+
+/* Transparent to the pointer as a whole. */
+.hotspot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* The pills themselves are styled inline in the JS. */
+
+/* Authoring only - never rendered for a sales rep. */
+/* Fixed, and outside .viewer-panel in the markup. */
+.placement-panel {
+  position: fixed;
+  /* Left/top come from the component, measured off the canvas when the panel opens. */
+  max-height: 70vh;
+  overflow: auto;
+  background: #ffffff;
+  border: 1px solid #d8dde1;
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.7rem;
+  /* Above the configurator's own header, which the panel would otherwise slide beneath when dragged upward. */
+  z-index: 9000;
+}
+
+.placement-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.placement-panel__copy {
+  border: 1px solid #0176d3;
+  border-radius: 0.2rem;
+  background: #ffffff;
+  color: #0176d3;
+  font-size: 0.65rem;
+  padding: 0.05rem 0.35rem;
+  cursor: pointer;
+}
+
+.placement-table {
+  border-collapse: collapse;
+}
+
+.placement-table th,
+.placement-table td {
+  text-align: left;
+  padding: 0.15rem 0.4rem 0.15rem 0;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.placement-table th {
+  font-weight: 600;
+  padding-right: 0.6rem;
+}
+
+/* Native title tooltip naming the record and fields to paste into. */
+.placement-table__help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-left: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid #b3b3b3;
+  color: #5c5c5c;
+  font-size: 0.6rem;
+  font-weight: 700;
+  cursor: help;
+  vertical-align: middle;
+}
+
+/* Tabular figures so the columns do not jitter as values change during a drag. */
+.placement-table td {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.placement-table__rot {
+  color: #5c5c5c;
+}
+
+.placement-panel__hint {
+  margin: 0.45rem 0 0;
+  color: #5c5c5c;
+  font-size: 0.65rem;
+}
+
+/* Segmented control: one border around the set, hairlines between. */
+.viewer-views {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border: 1px solid #c9d2d8;
+  border-radius: 0.2rem;
+  overflow: hidden;
+}
+
+.viewer-views__button {
+  border: 0;
+  border-left: 1px solid #e2e8ec;
+  background: #ffffff;
+  color: #2b2b2b;
+  font-size: 0.68rem;
+  padding: 0.15rem 0.45rem;
+  cursor: pointer;
+}
+
+.viewer-views__button:first-child {
+  border-left: 0;
+}
+
+.viewer-views__button:hover {
+  background: #f2f8fd;
+  color: #0176d3;
+}
+
+.placement-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.placement-panel__close {
+  border: 0;
+  background: transparent;
+  color: #5c5c5c;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+  cursor: pointer;
+}
+
+.placement-panel__close:hover {
+  color: #191919;
+}
+
+/* Sized to hold "-0.178,0.384,-0.915" without clipping, and tabular so a value being typed does not shuffle the column. */
+.placement-input {
+  width: 11rem;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid #d8dde1;
+  border-radius: 0.15rem;
+  background: #ffffff;
+  color: #191919;
+}
+
+.placement-input_rot {
+  width: 5.5rem;
+  color: #5c5c5c;
+}
+
+.placement-input:focus {
+  outline: 2px solid #1b96ff;
+  outline-offset: -1px;
+}
+
+.placement-panel__title {
+  cursor: move;
+  user-select: none;
+}
+
+/* Quieter than a real value - it is a count, not part of the configuration. */
+.viewer-chip_more {
+  background: transparent;
+  border-style: dashed;
+  color: #7d8b95;
+  cursor: default;
+}

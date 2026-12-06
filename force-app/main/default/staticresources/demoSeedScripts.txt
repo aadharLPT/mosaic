@@ -1,0 +1,1777 @@
+===SEED_STEP===01-attributes
+/* Stage 1 — ProductClassification + the three Medical Cart attributes.
+   Idempotent: every insert is guarded by a lookup, so re-running is safe. */
+
+// ---- classification (the bundle PARENT only ever carries this; components must not) ----
+ProductClassification pc;
+List<ProductClassification> existingPc = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS'];
+if (existingPc.isEmpty()) {
+    pc = new ProductClassification(Name = 'Configurable Clinical Carts', Code = 'CONFIGURABLE_CLINICAL_CARTS', Status = 'Active');
+    insert pc;
+} else {
+    pc = existingPc[0];
+}
+System.debug('classification=' + pc.Id);
+
+// ---- attribute definitions ----
+// code => [label, list of 'Value|Code|isDefault']
+Map<String, List<String>> valuesByCode = new Map<String, List<String>>{
+    'MCART_LOCK_TYPE' => new List<String>{
+        'Core|MCART_LOCK_CORE|false', 'Keyless|MCART_LOCK_KEYLESS|true', 'Auto-Relock|MCART_LOCK_AUTORELOCK|false'
+    },
+    'MCART_DIVIDER_COLOR' => new List<String>{
+        'Blush Salmon|MCART_DIV_BLUSH_SALMON|true', 'Cantaloupe|MCART_DIV_CANTALOUPE|false',
+        'Extreme Yellow|MCART_DIV_EXTREME_YELLOW|false', 'Horizon Blue|MCART_DIV_HORIZON_BLUE|false',
+        'Lavender|MCART_DIV_LAVENDER|false', 'Pure Lime|MCART_DIV_PURE_LIME|false'
+    },
+    'MCART_CASTER_CONFIG' => new List<String>{
+        'Standard (2 Swivel, 1 Braking, 1 Tracking)|MCART_CASTER_STD|true',
+        'With Additional Braking Caster|MCART_CASTER_XBRAKE|false'
+    }
+};
+Map<String, String> labels = new Map<String, String>{
+    'MCART_LOCK_TYPE' => 'Lock Type',
+    'MCART_DIVIDER_COLOR' => 'Divider Kit Colour',
+    'MCART_CASTER_CONFIG' => 'Caster Configuration'
+};
+
+Map<String, AttributeDefinition> defsByCode = new Map<String, AttributeDefinition>();
+for (AttributeDefinition a : [SELECT Id, Code, PicklistId FROM AttributeDefinition WHERE Code IN :labels.keySet()]) {
+    defsByCode.put(a.Code, a);
+}
+
+for (String code : labels.keySet()) {
+    if (defsByCode.containsKey(code)) { System.debug('attr exists: ' + code); continue; }
+
+    AttributePicklist pl = new AttributePicklist(
+        // DataType here types the VALUES in the list, not the attribute — there is no 'Picklist'.
+        Name = labels.get(code), Code = code + '_PL', Status = 'Active', DataType = 'Text');
+    insert pl;
+
+    List<AttributePicklistValue> vals = new List<AttributePicklistValue>();
+    Integer seq = 1;
+    for (String spec : valuesByCode.get(code)) {
+        List<String> bits = spec.split('\\|');
+        vals.add(new AttributePicklistValue(
+            Name = bits[0], Value = bits[0], DisplayValue = bits[0], Code = bits[1],
+            PicklistId = pl.Id, Status = 'Active', IsDefault = Boolean.valueOf(bits[2]), Sequence = seq++));
+    }
+    insert vals;   // Status set at insert time — avoids the Draft-default trap entirely
+
+    AttributeDefinition def = new AttributeDefinition(
+        Name = labels.get(code), Label = labels.get(code), DeveloperName = code,
+        Code = code, DataType = 'Picklist', PicklistId = pl.Id, IsActive = true);
+    insert def;
+    defsByCode.put(code, def);
+    System.debug('created attr ' + code + ' def=' + def.Id + ' picklist=' + pl.Id + ' values=' + vals.size());
+}
+
+// ---- classification-level association ----
+Set<Id> defIds = new Set<Id>();
+for (AttributeDefinition a : defsByCode.values()) defIds.add(a.Id);
+Map<Id, ProductClassificationAttr> pcaByDef = new Map<Id, ProductClassificationAttr>();
+for (ProductClassificationAttr a : [SELECT Id, AttributeDefinitionId FROM ProductClassificationAttr
+                                    WHERE ProductClassificationId = :pc.Id AND AttributeDefinitionId IN :defIds]) {
+    pcaByDef.put(a.AttributeDefinitionId, a);
+}
+List<ProductClassificationAttr> newPcas = new List<ProductClassificationAttr>();
+Integer s = 1;
+for (String code : new List<String>{'MCART_LOCK_TYPE', 'MCART_CASTER_CONFIG', 'MCART_DIVIDER_COLOR'}) {
+    AttributeDefinition def = defsByCode.get(code);
+    if (!pcaByDef.containsKey(def.Id)) {
+        newPcas.add(new ProductClassificationAttr(
+            Name = labels.get(code), ProductClassificationId = pc.Id, AttributeDefinitionId = def.Id,
+            DisplayType = 'ComboBox', Sequence = s, IsRequired = false, Status = 'Active'));
+    }
+    s++;
+}
+if (!newPcas.isEmpty()) insert newPcas;
+System.debug('classification attrs created=' + newPcas.size());
+for (ProductClassificationAttr a : [SELECT Id, Name, AttributeDefinitionId FROM ProductClassificationAttr WHERE ProductClassificationId = :pc.Id])
+    System.debug('  PCA ' + a.Name + ' ' + a.Id + ' def=' + a.AttributeDefinitionId);
+
+===SEED_STEP===02-products
+/* Stage 2 — Product2 x22, PricebookEntry, ProductSellingModelOption, catalog category,
+   and the product-level attribute rows. Idempotent throughout.
+
+   PRICES ARE PLACEHOLDERS. Nothing in the supplied pack carried a price. Replace the
+   numbers in PRICES below with the real list prices and re-run. */
+
+// Org-portable lookups: no record Ids are hardcoded, so this runs unchanged in any org the package is installed into.
+Pricebook2 standardBook = [SELECT Id, IsActive FROM Pricebook2 WHERE IsStandard = TRUE LIMIT 1];
+if (!standardBook.IsActive) { standardBook.IsActive = true; update standardBook; }
+final Id PRICEBOOK = standardBook.Id;
+
+List<ProductSellingModel> oneTime = [SELECT Id FROM ProductSellingModel WHERE SellingModelType = 'OneTime' AND Status = 'Active' LIMIT 1];
+if (oneTime.isEmpty()) { oneTime.add(new ProductSellingModel(Name = 'One Time', SellingModelType = 'OneTime', Status = 'Active')); insert oneTime; }
+final Id PSM_ONETIME = oneTime[0].Id;
+
+List<ProductCatalog> catalogs = [SELECT Id FROM ProductCatalog WHERE Name = 'Hardware Catalog' LIMIT 1];
+if (catalogs.isEmpty()) catalogs = [SELECT Id FROM ProductCatalog LIMIT 1];
+if (catalogs.isEmpty()) { catalogs.add(new ProductCatalog(Name = 'Hardware Catalog')); insert catalogs; }
+final Id HARDWARE_CATALOG = catalogs[0].Id;
+
+final Id CLASSIFICATION = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS'].Id;
+
+// code => 'Name|listPrice'
+Map<String, String> SPEC = new Map<String, String>{
+    'MCART-HIGH'  => 'Medical Cart|8500',
+    '12080'      => 'Small Storage Bin|22',
+    '12081'      => 'Medium Storage Bin|26',
+    '12082'      => 'Large Storage Bin|34',
+    '12088'      => 'Tilt-Front 4-Bin Unit|145',
+    '12087'      => 'Tilt-Front 5-Bin Unit|165',
+    '12086'      => 'Tilt-Front 6-Bin Unit|185',
+    'IV-POLE'    => 'IV Pole, 4-Hook|210',
+    'O2-HOLDER'  => 'Oxygen (E) Tank Holder|245',
+    'GLOVE-3'    => 'Triple Glove Box Holder|135',
+    'EXT-SHELF'  => 'Extension Shelf|180',
+    '12430'      => 'Stand-Alone Laptop Tray|295',
+    'SHARPS'     => 'Sharps Container with Bracket|95',
+    'WASTE'      => 'Waste Receptacle with Bracket|85',
+    'SHELF-2T'   => '2-Tier Accessory Shelf|155',
+    'SHELF-3T'   => '3-Tier Accessory Shelf|195',
+    'CATH'       => 'Catheter / Long-Item Holder|110',
+    'FLASHLIGHT' => 'Cart Flashlight with Clip|45',
+    'AE-BRKT-R'  => 'Right Back A&E Mount Bracket|75',
+    'AE-BRKT-L'  => 'Left Back A&E Mount Bracket|75',
+    'NARC-STD'   => 'Standard NARC Divider Kit|130',
+    'NARC-HALF'  => 'Half NARC Divider Kit|95'
+};
+
+// ---- Product2 ----
+Map<String, Product2> byCode = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :SPEC.keySet()]) byCode.put(p.ProductCode, p);
+
+List<Product2> toInsert = new List<Product2>();
+for (String code : SPEC.keySet()) {
+    if (byCode.containsKey(code)) continue;
+    Boolean isParent = code == 'MCART-HIGH';
+    List<String> bits = SPEC.get(code).split('\\|');
+    toInsert.add(new Product2(
+        Name = bits[0], ProductCode = code, IsActive = true,
+        // Type is createable-only and only ever 'Bundle'; a component must leave it blank.
+        Type = isParent ? 'Bundle' : null,
+        ConfigureDuringSale = isParent ? 'Allowed' : 'NotAllowed',
+        // ONLY the bundle parent carries the classification, or every component line gets a
+        // frozen copy of all three attributes.
+        BasedOnId = isParent ? CLASSIFICATION : null));
+}
+if (!toInsert.isEmpty()) insert toInsert;
+for (Product2 p : toInsert) byCode.put(p.ProductCode, p);
+System.debug('products created=' + toInsert.size() + ' total=' + byCode.size());
+
+Set<Id> prodIds = new Set<Id>();
+for (Product2 p : byCode.values()) prodIds.add(p.Id);
+
+// ---- PricebookEntry ----
+Set<Id> haveEntry = new Set<Id>();
+for (PricebookEntry e : [SELECT Product2Id FROM PricebookEntry WHERE Pricebook2Id = :PRICEBOOK AND Product2Id IN :prodIds]) haveEntry.add(e.Product2Id);
+List<PricebookEntry> entries = new List<PricebookEntry>();
+for (String code : SPEC.keySet()) {
+    Product2 p = byCode.get(code);
+    if (haveEntry.contains(p.Id)) continue;
+    entries.add(new PricebookEntry(Pricebook2Id = PRICEBOOK, Product2Id = p.Id,
+        UnitPrice = Decimal.valueOf(SPEC.get(code).split('\\|')[1]), IsActive = true, UseStandardPrice = false));
+}
+if (!entries.isEmpty()) insert entries;
+System.debug('pricebook entries created=' + entries.size());
+
+// ---- ProductSellingModelOption ----
+Set<Id> haveOption = new Set<Id>();
+for (ProductSellingModelOption o : [SELECT Product2Id FROM ProductSellingModelOption WHERE Product2Id IN :prodIds]) haveOption.add(o.Product2Id);
+List<ProductSellingModelOption> options = new List<ProductSellingModelOption>();
+for (Product2 p : byCode.values()) {
+    if (!haveOption.contains(p.Id)) options.add(new ProductSellingModelOption(
+        Product2Id = p.Id, ProductSellingModelId = PSM_ONETIME));
+}
+if (!options.isEmpty()) insert options;
+System.debug('selling model options created=' + options.size());
+
+// ---- catalog category: makes the bundle findable in native Add Products ----
+List<ProductCategory> cats = [SELECT Id FROM ProductCategory WHERE Name = 'Clinical Carts' AND CatalogId = :HARDWARE_CATALOG];
+ProductCategory cat;
+if (cats.isEmpty()) { cat = new ProductCategory(Name = 'Clinical Carts', CatalogId = HARDWARE_CATALOG); insert cat; }
+else { cat = cats[0]; }
+Set<Id> inCat = new Set<Id>();
+for (ProductCategoryProduct cp : [SELECT ProductId FROM ProductCategoryProduct WHERE ProductCategoryId = :cat.Id]) inCat.add(cp.ProductId);
+List<ProductCategoryProduct> links = new List<ProductCategoryProduct>();
+for (Product2 p : byCode.values()) {
+    if (!inCat.contains(p.Id)) links.add(new ProductCategoryProduct(ProductCategoryId = cat.Id, ProductId = p.Id));
+}
+if (!links.isEmpty()) insert links;
+System.debug('category=' + cat.Id + ' product links created=' + links.size());
+
+// ---- product-level attribute rows (parent bundle ONLY) ----
+Product2 parent = byCode.get('MCART-HIGH');
+List<ProductClassificationAttr> pcas = [SELECT Id, Name, AttributeDefinitionId, Sequence
+                                        FROM ProductClassificationAttr WHERE ProductClassificationId = :CLASSIFICATION];
+Set<Id> havePad = new Set<Id>();
+for (ProductAttributeDefinition d : [SELECT ProductClassificationAttributeId FROM ProductAttributeDefinition WHERE Product2Id = :parent.Id])
+    havePad.add(d.ProductClassificationAttributeId);
+List<ProductAttributeDefinition> pads = new List<ProductAttributeDefinition>();
+for (ProductClassificationAttr a : pcas) {
+    if (havePad.contains(a.Id)) continue;
+    pads.add(new ProductAttributeDefinition(
+        Name = a.Name, Product2Id = parent.Id, ProductClassificationAttributeId = a.Id,
+        // Must equal the definition on the PCA it points at, or the insert is rejected.
+        AttributeDefinitionId = a.AttributeDefinitionId,
+        DisplayType = 'ComboBox', Sequence = a.Sequence, IsRequired = false, Status = 'Active'));
+}
+if (!pads.isEmpty()) insert pads;
+System.debug('product attribute definitions created=' + pads.size());
+System.debug('parent bundle=' + parent.Id);
+
+===SEED_STEP===03-bundle
+/* Stage 3 — component groups, the bundle structure, and the configurator flow assignment.
+   Group names match Configurator_Asset__mdt.Step_Key__c exactly, so RCA's own option panel
+   and the viewer's checkbox panel show the same headings. */
+
+// Org-portable lookups: both are standard RCA records that exist in any RCA org, or are created by the setup guide.
+List<ProductRelationshipType> relTypes = [SELECT Id FROM ProductRelationshipType WHERE Name = 'Bundle to Bundle Component Relationship' LIMIT 1];
+if (relTypes.isEmpty()) throw new HandledException('The standard "Bundle to Bundle Component Relationship" product relationship type is missing. Revenue Cloud may not be fully provisioned in this org.');
+final Id REL_TYPE = relTypes[0].Id;
+
+// The registration record is created here if the setup page has not already done it - the packaged flow's API name is fixed.
+List<ProductConfigurationFlow> configFlows = [SELECT Id FROM ProductConfigurationFlow WHERE FlowIdentifier = 'X3D_Configurator_Product_Config' LIMIT 1];
+if (configFlows.isEmpty()) { configFlows.add(new ProductConfigurationFlow(FlowIdentifier = 'X3D_Configurator_Product_Config', Status = 'Active')); insert configFlows; }
+final Id CONFIG_FLOW = configFlows[0].Id;
+
+Map<String, Product2> byCode = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN
+        ('MCART-HIGH','12080','12081','12082','12086','12087','12088','IV-POLE','O2-HOLDER','GLOVE-3',
+         'EXT-SHELF','12430','SHARPS','WASTE','SHELF-2T','SHELF-3T','CATH','FLASHLIGHT',
+         'AE-BRKT-R','AE-BRKT-L','NARC-STD','NARC-HALF')]) byCode.put(p.ProductCode, p);
+Product2 parent = byCode.get('MCART-HIGH');
+
+// name => 'min|max|sequence'
+Map<String, String> GROUPS = new Map<String, String>{
+    'Storage Bins'    => '0|3|1',
+    'Tilt-Front Bins' => '0|3|2',
+    'Accessories'     => '0|11|3',
+    // The A&E bracket is always in the BOM: left, right, or both.
+    'A&E Bracket'     => '1|2|4',
+    'Drawer Inserts'  => '0|2|5'
+};
+
+Map<String, ProductComponentGroup> groupByName = new Map<String, ProductComponentGroup>();
+for (ProductComponentGroup g : [SELECT Id, Name FROM ProductComponentGroup WHERE ParentProductId = :parent.Id])
+    groupByName.put(g.Name, g);
+
+List<ProductComponentGroup> newGroups = new List<ProductComponentGroup>();
+for (String name : GROUPS.keySet()) {
+    if (groupByName.containsKey(name)) continue;
+    List<String> b = GROUPS.get(name).split('\\|');
+    newGroups.add(new ProductComponentGroup(
+        // Code is unique ORG-WIDE (not per parent), so it must be family-prefixed — "ACCESSORIES"
+        // alone collides with the workstation bundle's group of the same name.
+        Name = name, Code = 'MCART_' + name.replaceAll('[^A-Za-z0-9]', '_').toUpperCase(), ParentProductId = parent.Id,
+        MinBundleComponents = Integer.valueOf(b[0]), MaxBundleComponents = Integer.valueOf(b[1]),
+        Sequence = Integer.valueOf(b[2])));
+}
+if (!newGroups.isEmpty()) insert newGroups;
+for (ProductComponentGroup g : newGroups) groupByName.put(g.Name, g);
+System.debug('component groups created=' + newGroups.size() + ' total=' + groupByName.size());
+
+// childCode => 'group|maxQuantity|isDefault|sequence'   (MinQuantity must be >= 1)
+Map<String, String> COMPONENTS = new Map<String, String>{
+    '12080'      => 'Storage Bins|5|false|1',
+    '12081'      => 'Storage Bins|5|false|2',
+    '12082'      => 'Storage Bins|4|false|3',
+    '12088'      => 'Tilt-Front Bins|1|false|1',
+    '12087'      => 'Tilt-Front Bins|1|false|2',
+    '12086'      => 'Tilt-Front Bins|1|false|3',
+    'IV-POLE'    => 'Accessories|1|false|1',
+    'O2-HOLDER'  => 'Accessories|1|false|2',
+    'GLOVE-3'    => 'Accessories|1|false|3',
+    'EXT-SHELF'  => 'Accessories|1|false|4',
+    '12430'      => 'Accessories|1|false|5',
+    'SHARPS'     => 'Accessories|1|false|6',
+    'WASTE'      => 'Accessories|1|false|7',
+    'SHELF-2T'   => 'Accessories|1|false|8',
+    'SHELF-3T'   => 'Accessories|1|false|9',
+    'CATH'       => 'Accessories|1|false|10',
+    'FLASHLIGHT' => 'Accessories|1|false|11',
+    // The model's push handle is on the LEFT, so the sheet's tie-break defaults the bracket right.
+    'AE-BRKT-R'  => 'A&E Bracket|1|true|1',
+    'AE-BRKT-L'  => 'A&E Bracket|1|false|2',
+    'NARC-STD'   => 'Drawer Inserts|4|false|1',
+    'NARC-HALF'  => 'Drawer Inserts|4|false|2'
+};
+
+Set<Id> haveChild = new Set<Id>();
+for (ProductRelatedComponent r : [SELECT ChildProductId FROM ProductRelatedComponent WHERE ParentProductId = :parent.Id])
+    haveChild.add(r.ChildProductId);
+
+List<ProductRelatedComponent> rels = new List<ProductRelatedComponent>();
+for (String code : COMPONENTS.keySet()) {
+    Product2 child = byCode.get(code);
+    if (child == null || haveChild.contains(child.Id)) continue;
+    List<String> b = COMPONENTS.get(code).split('\\|');
+    rels.add(new ProductRelatedComponent(
+        ParentProductId = parent.Id, ChildProductId = child.Id,
+        ProductRelationshipTypeId = REL_TYPE,
+        ProductComponentGroupId = groupByName.get(b[0]).Id,
+        // Selling model Ids are deliberately omitted — both are rejected on a configurable bundle.
+        MinQuantity = 1, MaxQuantity = Decimal.valueOf(b[1]), Quantity = 1,
+        IsDefaultComponent = Boolean.valueOf(b[2]),
+        IsComponentRequired = false, IsQuantityEditable = true,
+        DoesBundlePriceIncludeChild = false, QuantityScaleMethod = 'Constant',
+        Sequence = Integer.valueOf(b[3])));
+}
+if (!rels.isEmpty()) insert rels;
+System.debug('related components created=' + rels.size());
+
+// ---- flow assignment ----
+List<ProductConfigFlowAssignment> fa = [SELECT Id FROM ProductConfigFlowAssignment WHERE ProductId = :parent.Id];
+if (fa.isEmpty()) {
+    insert new ProductConfigFlowAssignment(
+        ProductConfigurationFlowId = CONFIG_FLOW, ProductId = parent.Id,
+        AssignmentType = 'PrimaryConfiguratorFlow');
+    System.debug('flow assignment created');
+} else {
+    System.debug('flow assignment already present');
+}
+
+Map<Id, Integer> countByGroup = new Map<Id, Integer>();
+for (ProductRelatedComponent r : [SELECT ProductComponentGroupId FROM ProductRelatedComponent WHERE ParentProductId = :parent.Id]) {
+    Integer c = countByGroup.get(r.ProductComponentGroupId);
+    countByGroup.put(r.ProductComponentGroupId, c == null ? 1 : c + 1);
+}
+for (ProductComponentGroup g : [SELECT Id, Name, MinBundleComponents, MaxBundleComponents
+        FROM ProductComponentGroup WHERE ParentProductId = :parent.Id ORDER BY Sequence])
+    System.debug('GROUP ' + g.Name + ' [' + g.MinBundleComponents + '..' + g.MaxBundleComponents + '] components=' + countByGroup.get(g.Id));
+
+===SEED_STEP===04-exclusive-groups
+/* Stage 6 — split the pick-one alternatives out of Accessories, and cap Tilt-Front Bins at one.
+   Two options that share a mounting position must be mutually exclusive in RCA, or a rep can
+   select both and the models interpenetrate. */
+
+Id parentId = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH'].Id;
+Map<String, ProductComponentGroup> groups = new Map<String, ProductComponentGroup>();
+for (ProductComponentGroup g : [SELECT Id, Name, MinBundleComponents, MaxBundleComponents, Sequence
+                                FROM ProductComponentGroup WHERE ParentProductId = :parentId])
+    groups.put(g.Name, g);
+
+// Only one tilt-front unit fits the back face.
+ProductComponentGroup tilt = groups.get('Tilt-Front Bins');
+if (tilt.MaxBundleComponents != 1) { tilt.MaxBundleComponents = 1; update tilt; System.debug('Tilt-Front Bins capped at 1'); }
+
+ProductComponentGroup shelf = groups.get('Accessory Shelf');
+if (shelf == null) {
+    shelf = new ProductComponentGroup(Name = 'Accessory Shelf', Code = 'MCART_ACCESSORY_SHELF',
+        ParentProductId = parentId, MinBundleComponents = 0, MaxBundleComponents = 1, Sequence = 6);
+    insert shelf;
+    System.debug('created Accessory Shelf group ' + shelf.Id);
+}
+
+Map<Id, String> codeById = new Map<Id, String>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN ('SHELF-2T', 'SHELF-3T')]) codeById.put(p.Id, p.ProductCode);
+List<ProductRelatedComponent> move = new List<ProductRelatedComponent>();
+for (ProductRelatedComponent r : [SELECT Id, ChildProductId, ProductComponentGroupId FROM ProductRelatedComponent
+                                  WHERE ParentProductId = :parentId AND ChildProductId IN :codeById.keySet()]) {
+    if (r.ProductComponentGroupId != shelf.Id) { r.ProductComponentGroupId = shelf.Id; move.add(r); }
+}
+if (!move.isEmpty()) { update move; System.debug('moved ' + move.size() + ' shelf components'); }
+
+// Accessories lost two members.
+ProductComponentGroup acc = groups.get('Accessories');
+Integer accCount = [SELECT COUNT() FROM ProductRelatedComponent WHERE ParentProductId = :parentId AND ProductComponentGroupId = :acc.Id];
+if (acc.MaxBundleComponents != accCount) { acc.MaxBundleComponents = accCount; update acc; }
+
+Map<Id, Integer> countByGroup = new Map<Id, Integer>();
+for (ProductRelatedComponent r : [SELECT ProductComponentGroupId FROM ProductRelatedComponent WHERE ParentProductId = :parentId]) {
+    Integer c = countByGroup.get(r.ProductComponentGroupId);
+    countByGroup.put(r.ProductComponentGroupId, c == null ? 1 : c + 1);
+}
+for (ProductComponentGroup g : [SELECT Id, Name, MinBundleComponents, MaxBundleComponents FROM ProductComponentGroup
+                                WHERE ParentProductId = :parentId ORDER BY Sequence])
+    System.debug('GROUP ' + g.Name + ' [' + g.MinBundleComponents + '..' + g.MaxBundleComponents + '] components=' + countByGroup.get(g.Id));
+
+===SEED_STEP===05-demo-quote
+/* Stage 4a — demo Account / Opportunity / Quote carrying the Medical Cart bundle. DML only:
+   a callout in the same transaction fails with "uncommitted work pending". */
+
+final Id PRICEBOOK = [SELECT Id FROM Pricebook2 WHERE IsStandard = TRUE LIMIT 1].Id;
+
+Account acct;
+List<Account> accts = [SELECT Id FROM Account WHERE Name = 'Medical Cart Demo Account' LIMIT 1];
+if (accts.isEmpty()) { acct = new Account(Name = 'Medical Cart Demo Account'); insert acct; } else { acct = accts[0]; }
+
+// Quote.AccountId is read-only — it comes from the Opportunity.
+Opportunity opp;
+List<Opportunity> opps = [SELECT Id FROM Opportunity WHERE Name = 'Medical Cart Demo' LIMIT 1];
+if (opps.isEmpty()) {
+    opp = new Opportunity(Name = 'Medical Cart Demo', AccountId = acct.Id,
+                          StageName = 'Qualification', CloseDate = Date.today().addDays(60));
+    insert opp;
+} else { opp = opps[0]; }
+
+Product2 parent = [SELECT Id, Name FROM Product2 WHERE ProductCode = 'MCART-HIGH'];
+PricebookEntry pbe = [SELECT Id, UnitPrice FROM PricebookEntry WHERE Product2Id = :parent.Id AND Pricebook2Id = :PRICEBOOK];
+
+Quote q;
+List<Quote> quotes = [SELECT Id FROM Quote WHERE Name = 'Medical Cart Demo Quote' ORDER BY CreatedDate DESC LIMIT 1];
+if (quotes.isEmpty()) {
+    q = new Quote(Name = 'Medical Cart Demo Quote', OpportunityId = opp.Id, Pricebook2Id = PRICEBOOK,
+                  ExpirationDate = Date.today().addDays(30), Status = 'Draft');
+    insert q;
+    // ProductSellingModelId is not writeable via DML — RCA derives it.
+    insert new QuoteLineItem(QuoteId = q.Id, Product2Id = parent.Id, PricebookEntryId = pbe.Id,
+        Quantity = 1, UnitPrice = pbe.UnitPrice);
+} else {
+    q = quotes[0];
+}
+
+q = [SELECT Id, QuoteNumber, AccountId FROM Quote WHERE Id = :q.Id];
+System.debug('QUOTE ' + q.Id + ' number=' + q.QuoteNumber + ' account=' + q.AccountId);
+for (QuoteLineItem l : [SELECT Id, Product2Id, Quantity, UnitPrice FROM QuoteLineItem WHERE QuoteId = :q.Id])
+    System.debug('  LINE ' + l.Id + ' product=' + l.Product2Id + ' qty=' + l.Quantity + ' price=' + l.UnitPrice);
+
+===SEED_STEP===06-size-variants
+/* Stage 7 — collapse size variants into one component each, chosen by an attribute.
+   Small/Medium/Large bin, 4/5/6-bin tilt unit and 2/3-tier shelf are not separate components:
+   they are one component in three sizes, mounting in one place. Modelling them as siblings let
+   a rep select all three, which then rendered stacked in the same position.
+
+   Drawer inserts are deliberately NOT included: the spec sheet shows a Standard kit AND several
+   Half kits in the same cart, so those are genuinely independent, not alternatives. */
+
+// Org-portable lookups; 02-products has already created the selling model if the org lacked one.
+final Id PRICEBOOK = [SELECT Id FROM Pricebook2 WHERE IsStandard = TRUE LIMIT 1].Id;
+final Id PSM_ONETIME = [SELECT Id FROM ProductSellingModel WHERE SellingModelType = 'OneTime' AND Status = 'Active' LIMIT 1].Id;
+final Id REL_TYPE = [SELECT Id FROM ProductRelationshipType WHERE Name = 'Bundle to Bundle Component Relationship' LIMIT 1].Id;
+final Id CLASSIFICATION = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS'].Id;
+Id parentId = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH'].Id;
+
+// ---- 1. remove the eight variant products, children first ----
+Set<String> retired = new Set<String>{'12080','12081','12082','12086','12087','12088','SHELF-2T','SHELF-3T'};
+Map<Id, Product2> oldProducts = new Map<Id, Product2>([SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :retired]);
+if (!oldProducts.isEmpty()) {
+    delete [SELECT Id FROM ProductRelatedComponent WHERE ChildProductId IN :oldProducts.keySet()];
+    delete [SELECT Id FROM ProductAttributeDefinition WHERE Product2Id IN :oldProducts.keySet()];
+    delete [SELECT Id FROM ProductCategoryProduct WHERE ProductId IN :oldProducts.keySet()];
+    delete [SELECT Id FROM ProductSellingModelOption WHERE Product2Id IN :oldProducts.keySet()];
+    delete [SELECT Id FROM PricebookEntry WHERE Product2Id IN :oldProducts.keySet()];
+    delete oldProducts.values();
+    System.debug('retired ' + oldProducts.size() + ' variant products');
+}
+
+// ---- 2. the three consolidated components ----
+// code => 'Name|price|groupName|maxQuantity|sequence'
+Map<String, String> NEW_PRODUCTS = new Map<String, String>{
+    'MCART-BIN'   => 'Storage Bin|26|Storage Bins|5|1',
+    'MCART-TILT'  => 'Tilt-Front Bin Unit|145|Tilt-Front Bins|1|1',
+    'MCART-SHELF' => 'Accessory Shelf|155|Accessory Shelf|1|1'
+};
+
+Map<String, Product2> byCode = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :NEW_PRODUCTS.keySet()]) byCode.put(p.ProductCode, p);
+List<Product2> add = new List<Product2>();
+for (String code : NEW_PRODUCTS.keySet()) {
+    if (byCode.containsKey(code)) continue;
+    // BasedOnId stays null: only the bundle parent may carry the classification.
+    add.add(new Product2(Name = NEW_PRODUCTS.get(code).split('\\|')[0], ProductCode = code,
+        IsActive = true, ConfigureDuringSale = 'NotAllowed'));
+}
+if (!add.isEmpty()) insert add;
+for (Product2 p : add) byCode.put(p.ProductCode, p);
+
+Set<Id> newIds = new Set<Id>();
+for (Product2 p : byCode.values()) newIds.add(p.Id);
+
+Set<Id> havePbe = new Set<Id>();
+for (PricebookEntry e : [SELECT Product2Id FROM PricebookEntry WHERE Pricebook2Id = :PRICEBOOK AND Product2Id IN :newIds]) havePbe.add(e.Product2Id);
+List<PricebookEntry> pbes = new List<PricebookEntry>();
+for (String code : NEW_PRODUCTS.keySet()) {
+    Product2 p = byCode.get(code);
+    if (havePbe.contains(p.Id)) continue;
+    pbes.add(new PricebookEntry(Pricebook2Id = PRICEBOOK, Product2Id = p.Id, IsActive = true,
+        UseStandardPrice = false, UnitPrice = Decimal.valueOf(NEW_PRODUCTS.get(code).split('\\|')[1])));
+}
+if (!pbes.isEmpty()) insert pbes;
+
+Set<Id> havePsmo = new Set<Id>();
+for (ProductSellingModelOption o : [SELECT Product2Id FROM ProductSellingModelOption WHERE Product2Id IN :newIds]) havePsmo.add(o.Product2Id);
+List<ProductSellingModelOption> psmos = new List<ProductSellingModelOption>();
+for (Product2 p : byCode.values()) if (!havePsmo.contains(p.Id)) psmos.add(new ProductSellingModelOption(Product2Id = p.Id, ProductSellingModelId = PSM_ONETIME));
+if (!psmos.isEmpty()) insert psmos;
+
+Id catId = [SELECT Id FROM ProductCategory WHERE Name = 'Clinical Carts' LIMIT 1].Id;
+Set<Id> inCat = new Set<Id>();
+for (ProductCategoryProduct cp : [SELECT ProductId FROM ProductCategoryProduct WHERE ProductCategoryId = :catId AND ProductId IN :newIds]) inCat.add(cp.ProductId);
+List<ProductCategoryProduct> links = new List<ProductCategoryProduct>();
+for (Product2 p : byCode.values()) if (!inCat.contains(p.Id)) links.add(new ProductCategoryProduct(ProductCategoryId = catId, ProductId = p.Id));
+if (!links.isEmpty()) insert links;
+
+Map<String, ProductComponentGroup> groups = new Map<String, ProductComponentGroup>();
+for (ProductComponentGroup g : [SELECT Id, Name, MinBundleComponents, MaxBundleComponents FROM ProductComponentGroup WHERE ParentProductId = :parentId])
+    groups.put(g.Name, g);
+
+Set<Id> haveRel = new Set<Id>();
+for (ProductRelatedComponent r : [SELECT ChildProductId FROM ProductRelatedComponent WHERE ParentProductId = :parentId]) haveRel.add(r.ChildProductId);
+List<ProductRelatedComponent> rels = new List<ProductRelatedComponent>();
+for (String code : NEW_PRODUCTS.keySet()) {
+    Product2 p = byCode.get(code);
+    if (haveRel.contains(p.Id)) continue;
+    List<String> b = NEW_PRODUCTS.get(code).split('\\|');
+    rels.add(new ProductRelatedComponent(ParentProductId = parentId, ChildProductId = p.Id,
+        ProductRelationshipTypeId = REL_TYPE, ProductComponentGroupId = groups.get(b[2]).Id,
+        MinQuantity = 1, MaxQuantity = Decimal.valueOf(b[3]), Quantity = 1,
+        IsComponentRequired = false, IsQuantityEditable = true, IsDefaultComponent = false,
+        DoesBundlePriceIncludeChild = false, QuantityScaleMethod = 'Constant',
+        Sequence = Integer.valueOf(b[4])));
+}
+if (!rels.isEmpty()) insert rels;
+System.debug('consolidated components created=' + rels.size());
+
+// Each group now holds exactly one component.
+List<ProductComponentGroup> caps = new List<ProductComponentGroup>();
+for (String n : new List<String>{'Storage Bins', 'Tilt-Front Bins', 'Accessory Shelf'}) {
+    ProductComponentGroup g = groups.get(n);
+    if (g.MaxBundleComponents != 1) { g.MaxBundleComponents = 1; caps.add(g); }
+}
+if (!caps.isEmpty()) update caps;
+
+// ---- 3. the three size attributes ----
+// Part numbers live in the VALUE LABEL, so collapsing three products into one does not lose them:
+// the chosen value lands on the quote line as a QuoteLineItemAttribute and in the payload.
+Map<String, String> labels = new Map<String, String>{
+    'MCART_BIN_SIZE' => 'Storage Bin Size',
+    'MCART_TILT_BIN_COUNT' => 'Tilt-Front Bin Count',
+    'MCART_SHELF_TIERS' => 'Accessory Shelf Tiers'
+};
+Map<String, List<String>> valuesByCode = new Map<String, List<String>>{
+    'MCART_BIN_SIZE' => new List<String>{
+        'Small (12080)|MCART_BIN_SMALL|false', 'Medium (12081)|MCART_BIN_MEDIUM|true', 'Large (12082)|MCART_BIN_LARGE|false'
+    },
+    'MCART_TILT_BIN_COUNT' => new List<String>{
+        '4-Bin (12088)|MCART_TILT_4|true', '5-Bin (12087)|MCART_TILT_5|false', '6-Bin (12086)|MCART_TILT_6|false'
+    },
+    'MCART_SHELF_TIERS' => new List<String>{
+        '2-Tier|MCART_SHELF_2T|true', '3-Tier|MCART_SHELF_3T|false'
+    }
+};
+
+Map<String, AttributeDefinition> defs = new Map<String, AttributeDefinition>();
+for (AttributeDefinition a : [SELECT Id, Code FROM AttributeDefinition WHERE Code IN :labels.keySet()]) defs.put(a.Code, a);
+
+for (String code : labels.keySet()) {
+    if (defs.containsKey(code)) continue;
+    // DataType types the VALUES in the list — there is no 'Picklist' here.
+    AttributePicklist pl = new AttributePicklist(Name = labels.get(code), Code = code + '_PL', Status = 'Active', DataType = 'Text');
+    insert pl;
+    List<AttributePicklistValue> vals = new List<AttributePicklistValue>();
+    Integer seq = 1;
+    for (String spec : valuesByCode.get(code)) {
+        List<String> bits = spec.split('\\|');
+        vals.add(new AttributePicklistValue(Name = bits[0], Value = bits[0], DisplayValue = bits[0],
+            Code = bits[1], PicklistId = pl.Id, Status = 'Active',
+            IsDefault = Boolean.valueOf(bits[2]), Sequence = seq++));
+    }
+    insert vals;
+    AttributeDefinition def = new AttributeDefinition(Name = labels.get(code), Label = labels.get(code),
+        DeveloperName = code, Code = code, DataType = 'Picklist', PicklistId = pl.Id, IsActive = true);
+    insert def;
+    defs.put(code, def);
+    System.debug('created attribute ' + code + ' values=' + vals.size());
+}
+
+Set<Id> defIds = new Set<Id>();
+for (AttributeDefinition a : defs.values()) defIds.add(a.Id);
+Set<Id> havePca = new Set<Id>();
+for (ProductClassificationAttr a : [SELECT AttributeDefinitionId FROM ProductClassificationAttr
+                                    WHERE ProductClassificationId = :CLASSIFICATION AND AttributeDefinitionId IN :defIds])
+    havePca.add(a.AttributeDefinitionId);
+List<ProductClassificationAttr> pcas = new List<ProductClassificationAttr>();
+Integer s = 10;
+for (String code : new List<String>{'MCART_BIN_SIZE', 'MCART_TILT_BIN_COUNT', 'MCART_SHELF_TIERS'}) {
+    AttributeDefinition def = defs.get(code);
+    if (havePca.contains(def.Id)) { s++; continue; }
+    pcas.add(new ProductClassificationAttr(Name = labels.get(code), ProductClassificationId = CLASSIFICATION,
+        AttributeDefinitionId = def.Id, DisplayType = 'ComboBox', Sequence = s++, IsRequired = false, Status = 'Active'));
+}
+if (!pcas.isEmpty()) insert pcas;
+
+Set<Id> havePad = new Set<Id>();
+for (ProductAttributeDefinition d : [SELECT ProductClassificationAttributeId FROM ProductAttributeDefinition WHERE Product2Id = :parentId])
+    havePad.add(d.ProductClassificationAttributeId);
+List<ProductAttributeDefinition> pads = new List<ProductAttributeDefinition>();
+for (ProductClassificationAttr a : [SELECT Id, Name, AttributeDefinitionId, Sequence FROM ProductClassificationAttr
+                                    WHERE ProductClassificationId = :CLASSIFICATION AND AttributeDefinitionId IN :defIds]) {
+    if (havePad.contains(a.Id)) continue;
+    pads.add(new ProductAttributeDefinition(Name = a.Name, Product2Id = parentId,
+        ProductClassificationAttributeId = a.Id, AttributeDefinitionId = a.AttributeDefinitionId,
+        DisplayType = 'ComboBox', Sequence = a.Sequence, IsRequired = false, Status = 'Active'));
+}
+if (!pads.isEmpty()) insert pads;
+System.debug('classification attrs=' + pcas.size() + ' product attrs=' + pads.size());
+
+Map<Id, Integer> countByGroup = new Map<Id, Integer>();
+for (ProductRelatedComponent r : [SELECT ProductComponentGroupId FROM ProductRelatedComponent WHERE ParentProductId = :parentId]) {
+    Integer c = countByGroup.get(r.ProductComponentGroupId);
+    countByGroup.put(r.ProductComponentGroupId, c == null ? 1 : c + 1);
+}
+for (ProductComponentGroup g : [SELECT Id, Name, MinBundleComponents, MaxBundleComponents FROM ProductComponentGroup WHERE ParentProductId = :parentId ORDER BY Sequence])
+    System.debug('GROUP ' + g.Name + ' [' + g.MinBundleComponents + '..' + g.MaxBundleComponents + '] components=' + countByGroup.get(g.Id));
+
+===SEED_STEP===07-attribute-defaults
+/* Stage 8 — make attribute defaults actually appear on the Configure screen.
+ *
+ * A picklist attribute showed BLANK on first configure until the rep picked a value by hand, on
+ * every product in the org built by this project. Evidence for where the default really lives:
+ * the org's own stock products (LP001, MO001, CS001 ...) all carry
+ * ProductAttributeDefinition.DefaultValue and behave correctly, while ours carry it nowhere.
+ * Setting AttributePicklistValue.IsDefault is NOT enough, and neither is
+ * ProductClassificationAttr.DefaultValue — the workstation has had the latter since Gate 5.5 and
+ * still showed blank. The PRODUCT-level row is the one RCA instantiates onto the quote line.
+ *
+ * Deliberately generic: it walks every ProductAttributeDefinition in the org and fills a blank
+ * default from whatever source states one. No product is named (invariant 3), so this repairs
+ * Medical_Cart, Sample_Workstation and Sample_Tower in one pass, and any future product too.
+ */
+
+// value sources, most specific first.
+// ACTIVE only: writing a default that names a Draft picklist value is rejected outright with
+// "Provided default value ... is either invalid or an inactive attribute picklist value".
+Map<Id, String> pickDefaultByAttrDef = new Map<Id, String>();
+for (AttributePicklistValue v : [SELECT Value, Picklist.Id FROM AttributePicklistValue
+                                 WHERE IsDefault = TRUE AND Status = 'Active']) {
+    // keyed by picklist, resolved to attribute below
+    pickDefaultByAttrDef.put(v.Picklist.Id, v.Value);
+}
+// A default sourced from an upper level still has to name an ACTIVE value, so keep the set of
+// legal values per picklist and reject anything not in it.
+Map<Id, Set<String>> activeValues = new Map<Id, Set<String>>();
+for (AttributePicklistValue v : [SELECT Value, PicklistId FROM AttributePicklistValue WHERE Status = 'Active']) {
+    if (!activeValues.containsKey(v.PicklistId)) activeValues.put(v.PicklistId, new Set<String>());
+    activeValues.get(v.PicklistId).add(v.Value);
+}
+Map<Id, AttributeDefinition> defs = new Map<Id, AttributeDefinition>(
+    [SELECT Id, Code, Label, DefaultValue, PicklistId, DataType FROM AttributeDefinition]);
+
+Map<Id, String> pcaDefault = new Map<Id, String>();
+Map<Id, ProductClassificationAttr> pcas = new Map<Id, ProductClassificationAttr>(
+    [SELECT Id, DefaultValue, AttributeDefinitionId FROM ProductClassificationAttr]);
+for (ProductClassificationAttr c : pcas.values()) {
+    if (String.isNotBlank(c.DefaultValue)) pcaDefault.put(c.Id, c.DefaultValue);
+}
+
+/** The default this attribute should show, from the most specific source that states one. */
+String resolve(Id pcaId, Id attrDefId) {
+    AttributeDefinition d = defs.get(attrDefId);
+    if (d == null) return null;
+    // Only a picklist attribute has a value set to validate against; leave the rest alone.
+    Set<String> legal = d.PicklistId == null ? null : activeValues.get(d.PicklistId);
+    if (legal == null) return null;
+    for (String candidate : new List<String>{
+            pcaDefault.get(pcaId), d.DefaultValue, pickDefaultByAttrDef.get(d.PicklistId) }) {
+        if (String.isNotBlank(candidate) && legal.contains(candidate)) return candidate;
+    }
+    return null;
+}
+
+List<ProductAttributeDefinition> fixPads = new List<ProductAttributeDefinition>();
+for (ProductAttributeDefinition p : [SELECT Id, DefaultValue, AttributeDefinitionId,
+                                     ProductClassificationAttributeId, Product2.ProductCode
+                                     FROM ProductAttributeDefinition]) {
+    if (String.isNotBlank(p.DefaultValue)) continue;
+    String value = resolve(p.ProductClassificationAttributeId, p.AttributeDefinitionId);
+    if (String.isBlank(value)) continue;
+    p.DefaultValue = value;
+    fixPads.add(p);
+    System.debug('PAD ' + p.Product2.ProductCode + ' / ' +
+                 (defs.get(p.AttributeDefinitionId) == null ? '?' : defs.get(p.AttributeDefinitionId).Code) +
+                 ' -> [' + value + ']');
+}
+// Partial success: a single unfixable legacy row must not roll back the whole repair.
+Integer okPads = 0;
+for (Database.SaveResult r : Database.update(fixPads, false)) {
+    if (r.isSuccess()) okPads++; else System.debug('PAD FAILED: ' + r.getErrors()[0].getMessage());
+}
+System.debug('product attribute defaults set: ' + okPads + ' of ' + fixPads.size());
+
+// Backfill the two upper levels where blank, so all three agree and a future reader is not
+// misled about where the value came from.
+List<ProductClassificationAttr> fixPcas = new List<ProductClassificationAttr>();
+for (ProductClassificationAttr c : pcas.values()) {
+    if (String.isNotBlank(c.DefaultValue)) continue;
+    String value = resolve(c.Id, c.AttributeDefinitionId);
+    if (String.isBlank(value)) continue;
+    c.DefaultValue = value;
+    fixPcas.add(c);
+}
+Integer okPcas = 0;
+for (Database.SaveResult r : Database.update(fixPcas, false)) if (r.isSuccess()) okPcas++;
+System.debug('classification attribute defaults set: ' + okPcas + ' of ' + fixPcas.size());
+
+List<AttributeDefinition> fixDefs = new List<AttributeDefinition>();
+for (AttributeDefinition d : defs.values()) {
+    if (String.isNotBlank(d.DefaultValue) || d.PicklistId == null) continue;
+    String value = pickDefaultByAttrDef.get(d.PicklistId);
+    if (String.isBlank(value)) continue;
+    d.DefaultValue = value;
+    fixDefs.add(d);
+}
+Integer okDefs = 0;
+for (Database.SaveResult r : Database.update(fixDefs, false)) if (r.isSuccess()) okDefs++;
+System.debug('attribute definition defaults set: ' + okDefs + ' of ' + fixDefs.size());
+
+===SEED_STEP===08-component-attributes
+/* Stage 9 — move each size attribute onto the COMPONENT it describes.
+ *
+ * "Storage Bin Size" was an attribute of the CART, so it showed on every configuration whether or
+ * not a bin was on it — a default for a component nobody added. In RCA an attribute belongs to a
+ * product and is instantiated per quote line, so a component's attribute appears on the
+ * component's own line (the pencil icon beside a selected component in the option group).
+ *
+ * This does NOT contradict the "only the bundle parent may carry the classification" trap: that
+ * is about components SHARING the parent's classification, which copies every parent attribute
+ * onto every component line. Here each component gets its OWN classification holding only its own
+ * attribute, which is the intended model.
+ */
+
+Id cartClassification = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS'].Id;
+Id cartProduct = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH'].Id;
+
+// attribute code => 'product code|classification name|classification code|default value'
+Map<String, String> MOVES = new Map<String, String>{
+    'MCART_BIN_SIZE' => 'MCART-BIN|Clinical Cart Storage Bin|CLINICAL_CART_STORAGE_BIN|Medium (12081)',
+    'MCART_TILT_BIN_COUNT' => 'MCART-TILT|Clinical Cart Tilt-Front Unit|CLINICAL_CART_TILT_UNIT|4-Bin (12088)',
+    'MCART_SHELF_TIERS' => 'MCART-SHELF|Clinical Cart Accessory Shelf|CLINICAL_CART_ACC_SHELF|2-Tier'
+};
+
+Map<String, AttributeDefinition> defs = new Map<String, AttributeDefinition>();
+for (AttributeDefinition a : [SELECT Id, Code, Label FROM AttributeDefinition WHERE Code IN :MOVES.keySet()]) defs.put(a.Code, a);
+
+Map<String, Product2> prods = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode, BasedOnId FROM Product2 WHERE ProductCode IN ('MCART-BIN','MCART-TILT','MCART-SHELF')]) prods.put(p.ProductCode, p);
+
+// ---- 1. detach from the cart: product-level rows first, then the classification-level ones ----
+Set<Id> movingDefIds = new Set<Id>();
+for (AttributeDefinition a : defs.values()) movingDefIds.add(a.Id);
+
+List<ProductAttributeDefinition> dropPads = [SELECT Id FROM ProductAttributeDefinition
+    WHERE Product2Id = :cartProduct AND AttributeDefinitionId IN :movingDefIds];
+if (!dropPads.isEmpty()) { delete dropPads; System.debug('detached ' + dropPads.size() + ' cart-level product attributes'); }
+
+List<ProductClassificationAttr> dropPcas = [SELECT Id FROM ProductClassificationAttr
+    WHERE ProductClassificationId = :cartClassification AND AttributeDefinitionId IN :movingDefIds];
+if (!dropPcas.isEmpty()) { delete dropPcas; System.debug('detached ' + dropPcas.size() + ' cart-level classification attributes'); }
+
+// ---- 2. one classification per component, holding only that component's attribute ----
+Map<String, ProductClassification> classByCode = new Map<String, ProductClassification>();
+Set<String> wantCodes = new Set<String>();
+for (String spec : MOVES.values()) wantCodes.add(spec.split('\\|')[2]);
+for (ProductClassification c : [SELECT Id, Code FROM ProductClassification WHERE Code IN :wantCodes]) classByCode.put(c.Code, c);
+
+List<ProductClassification> newClasses = new List<ProductClassification>();
+for (String attrCode : MOVES.keySet()) {
+    List<String> b = MOVES.get(attrCode).split('\\|');
+    if (classByCode.containsKey(b[2])) continue;
+    newClasses.add(new ProductClassification(Name = b[1], Code = b[2], Status = 'Active'));
+}
+if (!newClasses.isEmpty()) insert newClasses;
+for (ProductClassification c : newClasses) classByCode.put(c.Code, c);
+
+List<ProductClassificationAttr> addPcas = new List<ProductClassificationAttr>();
+for (String attrCode : MOVES.keySet()) {
+    List<String> b = MOVES.get(attrCode).split('\\|');
+    Id classId = classByCode.get(b[2]).Id;
+    AttributeDefinition def = defs.get(attrCode);
+    Integer existing = [SELECT COUNT() FROM ProductClassificationAttr
+                        WHERE ProductClassificationId = :classId AND AttributeDefinitionId = :def.Id];
+    if (existing > 0) continue;
+    addPcas.add(new ProductClassificationAttr(Name = def.Label, ProductClassificationId = classId,
+        AttributeDefinitionId = def.Id, DisplayType = 'ComboBox', Sequence = 1,
+        IsRequired = false, Status = 'Active', DefaultValue = b[3]));
+}
+if (!addPcas.isEmpty()) insert addPcas;
+System.debug('component classification attributes created=' + addPcas.size());
+
+// ---- 3. point each component at its classification and instantiate the attribute on it ----
+List<Product2> repoint = new List<Product2>();
+for (String attrCode : MOVES.keySet()) {
+    List<String> b = MOVES.get(attrCode).split('\\|');
+    Product2 p = prods.get(b[0]);
+    Id classId = classByCode.get(b[2]).Id;
+    if (p.BasedOnId != classId) { p.BasedOnId = classId; repoint.add(p); }
+}
+if (!repoint.isEmpty()) { update repoint; System.debug('repointed ' + repoint.size() + ' component products'); }
+
+List<ProductAttributeDefinition> addPads = new List<ProductAttributeDefinition>();
+for (String attrCode : MOVES.keySet()) {
+    List<String> b = MOVES.get(attrCode).split('\\|');
+    Product2 p = prods.get(b[0]);
+    Id classId = classByCode.get(b[2]).Id;
+    AttributeDefinition def = defs.get(attrCode);
+    ProductClassificationAttr pca = [SELECT Id, Name, AttributeDefinitionId FROM ProductClassificationAttr
+        WHERE ProductClassificationId = :classId AND AttributeDefinitionId = :def.Id LIMIT 1];
+    Integer existing = [SELECT COUNT() FROM ProductAttributeDefinition
+                        WHERE Product2Id = :p.Id AND ProductClassificationAttributeId = :pca.Id];
+    if (existing > 0) continue;
+    addPads.add(new ProductAttributeDefinition(Name = pca.Name, Product2Id = p.Id,
+        ProductClassificationAttributeId = pca.Id, AttributeDefinitionId = pca.AttributeDefinitionId,
+        // The product-level default is the one RCA actually instantiates.
+        DefaultValue = b[3], DisplayType = 'ComboBox', Sequence = 1, IsRequired = false, Status = 'Active'));
+}
+if (!addPads.isEmpty()) insert addPads;
+System.debug('component product attributes created=' + addPads.size());
+
+for (ProductAttributeDefinition d : [SELECT Product2.ProductCode, AttributeDefinition.Code, DefaultValue
+                                     FROM ProductAttributeDefinition
+                                     WHERE Product2.ProductCode LIKE 'MCART%' ORDER BY Product2.ProductCode])
+    System.debug('PAD ' + d.Product2.ProductCode + ' / ' + d.AttributeDefinition.Code + ' default=[' + d.DefaultValue + ']');
+
+===SEED_STEP===09-configurable-components
+/* Stage 10 — a component that OWNS an attribute must be a CONFIGURABLE product.
+ *
+ * Per the Revenue Cloud docs: "For static products, you can't add or remove child products, alter
+ * product quantities, or configure product attributes at run time. For configurable products, you
+ * can ... configure product attributes at run time."
+ *
+ * Every component was created ConfigureDuringSale = 'NotAllowed' (correct while none of them had
+ * attributes), which made them STATIC and their attribute picklists read-only in the configurator.
+ * IsReadOnly/IsHidden were false everywhere, so this was the only cause.
+ *
+ * Deliberately generic: any component product that carries at least one ProductAttributeDefinition
+ * is made configurable. Components with no attributes stay static, which is still right for them.
+ */
+
+Set<Id> productsWithAttributes = new Set<Id>();
+for (ProductAttributeDefinition d : [SELECT Product2Id FROM ProductAttributeDefinition WHERE Status = 'Active'])
+    productsWithAttributes.add(d.Product2Id);
+
+List<Product2> fix = new List<Product2>();
+for (Product2 p : [SELECT Id, ProductCode, Type, ConfigureDuringSale FROM Product2
+                   WHERE Id IN :productsWithAttributes AND ConfigureDuringSale != 'Allowed' AND IsActive = TRUE]) {
+    p.ConfigureDuringSale = 'Allowed';
+    fix.add(p);
+    System.debug('making configurable: ' + p.ProductCode);
+}
+if (!fix.isEmpty()) update fix;
+System.debug('products made configurable: ' + fix.size());
+
+/* Also: QuantityScaleMethod 'Constant' makes a component's QUANTITY read-only in the cart —
+   "When the Quantity Scaling Method is Constant or Default, child product quantities are
+   read-only in the runtime cart ... To enable edits, change the scaling method to None."
+   The bins are meant to allow up to 5 across, so anything flagged quantity-editable must not be
+   Constant. Null is how 'None' is stored. */
+List<ProductRelatedComponent> unlock = new List<ProductRelatedComponent>();
+for (ProductRelatedComponent r : [SELECT Id, ChildProduct.ProductCode, QuantityScaleMethod, IsQuantityEditable
+                                  FROM ProductRelatedComponent
+                                  WHERE ParentProduct.ProductCode = 'MCART-HIGH']) {
+    if (r.IsQuantityEditable == true && r.QuantityScaleMethod == 'Constant') {
+        r.QuantityScaleMethod = null;
+        unlock.add(r);
+        System.debug('unlocking quantity: ' + r.ChildProduct.ProductCode);
+    }
+}
+if (!unlock.isEmpty()) update unlock;
+System.debug('quantity-editable components unlocked: ' + unlock.size());
+
+for (Product2 p : [SELECT ProductCode, ConfigureDuringSale FROM Product2
+                   WHERE ProductCode LIKE 'MCART%' AND IsActive = TRUE ORDER BY ProductCode])
+    System.debug('  ' + p.ProductCode + ' -> ' + p.ConfigureDuringSale);
+
+===SEED_STEP===10-cart-colour
+/* Stage 10 — the CART BODY colour attribute.
+ *
+ * The cart had no colour option at all: the only colour rules in the family were the six divider
+ * kit colours, which paint the drawer inserts. So "I can't change the colour of the cart" was
+ * accurate — there was nothing to change.
+ *
+ * It was left out ON PURPOSE at the time, and the note recording that is worth reading before
+ * re-litigating it: a colour rule used to repaint the WHOLE target object, which is right for a
+ * monochrome divider tray and wrong for a cart body that is creme panels + charcoal drawers +
+ * steel casters. Painting it would have turned the entire cart one colour.
+ *
+ * `Target_Node__c` removed that constraint — a rule can now name the meshes it touches — so the
+ * reason for the omission is gone. The base cart's meshes are already named exactly right
+ * (end_panel_left / end_panel_right / bumper / drawer_pull_0..9 / handle_post / handle_grip), so
+ * this is metadata plus this one attribute, and NO code changes.
+ *
+ * TWO PAINT SCHEMES, which is how the manufacturer's own option labels read:
+ *   "Extreme Blue"                       -> the end panels themselves are painted
+ *   "Light Creme with Blue Accents"      -> panels stay creme, only bumper and pulls take colour
+ * A single scheme cannot express both, and both appear in their photography.
+ *
+ * Idempotent: every insert is guarded by a lookup, so re-running is safe.
+ */
+
+final String ATTR = 'MCART_CART_COLOR';
+final String LABEL = 'Cart Colour';
+
+// Value|Code|isDefault. Codes are family-prefixed because AttributePicklistValue.Code is unique
+// ORG-WIDE, not per picklist — an unprefixed 'EXTREME_YELLOW' would collide with the divider kit's.
+List<String> VALUES = new List<String>{
+    'Light Creme with Dark Creme|MCART_CLR_LCD|true',
+    'Extreme Blue|MCART_CLR_EB|false',
+    'Extreme Green|MCART_CLR_EG|false',
+    'Emergency Red|MCART_CLR_ER|false',
+    'Extreme Yellow|MCART_CLR_EY|false',
+    'Champagne Metallic|MCART_CLR_CCM|false',
+    'Light Creme with Blue Accents|MCART_CLR_LCB|false',
+    'Light Creme with Red Accents|MCART_CLR_LCR|false'
+};
+
+ProductClassification pc = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS' LIMIT 1];
+Product2 cart = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH' LIMIT 1];
+
+// ---- attribute definition + picklist ----
+AttributeDefinition def;
+List<AttributeDefinition> existingDef = [SELECT Id, Code FROM AttributeDefinition WHERE Code = :ATTR];
+if (existingDef.isEmpty()) {
+    // DataType here types the VALUES in the list, not the attribute — there is no 'Picklist'.
+    AttributePicklist pl = new AttributePicklist(
+        Name = LABEL, Code = ATTR + '_PL', Status = 'Active', DataType = 'Text');
+    insert pl;
+
+    List<AttributePicklistValue> vals = new List<AttributePicklistValue>();
+    Integer seq = 1;
+    for (String spec : VALUES) {
+        List<String> bits = spec.split('\\|');
+        vals.add(new AttributePicklistValue(
+            Name = bits[0], Value = bits[0], DisplayValue = bits[0], Code = bits[1],
+            PicklistId = pl.Id, Status = 'Active', IsDefault = Boolean.valueOf(bits[2]), Sequence = seq++));
+    }
+    insert vals;   // Status set at insert time — avoids the Draft-default trap entirely
+
+    def = new AttributeDefinition(
+        Name = LABEL, Label = LABEL, DeveloperName = ATTR,
+        Code = ATTR, DataType = 'Picklist', PicklistId = pl.Id, IsActive = true);
+    insert def;
+    System.debug('created ' + ATTR + ' def=' + def.Id + ' values=' + vals.size());
+} else {
+    def = existingDef[0];
+    System.debug('attr exists: ' + ATTR);
+}
+
+// ---- classification-level association ----
+// The classification belongs to the bundle PARENT only. A component must never share it, or RCA
+// instantiates every parent attribute onto every component line.
+ProductClassificationAttr pca;
+List<ProductClassificationAttr> existingPca = [
+    SELECT Id FROM ProductClassificationAttr
+    WHERE ProductClassificationId = :pc.Id AND AttributeDefinitionId = :def.Id];
+if (existingPca.isEmpty()) {
+    pca = new ProductClassificationAttr(
+        Name = LABEL, ProductClassificationId = pc.Id, AttributeDefinitionId = def.Id,
+        DisplayType = 'ComboBox', Sequence = 4, IsRequired = false, Status = 'Active');
+    insert pca;
+} else {
+    pca = existingPca[0];
+}
+
+// ---- product-level instantiation ----
+// ProductAttributeDefinition.DefaultValue is the ONLY level that actually shows a default on a
+// Configure screen. AttributePicklistValue.IsDefault, AttributeDefinition.DefaultValue and
+// ProductClassificationAttr.DefaultValue all do nothing. It must also name an ACTIVE value.
+List<ProductAttributeDefinition> existingPad = [
+    SELECT Id, DefaultValue FROM ProductAttributeDefinition
+    WHERE Product2Id = :cart.Id AND ProductClassificationAttributeId = :pca.Id];
+if (existingPad.isEmpty()) {
+    insert new ProductAttributeDefinition(
+        Name = LABEL, Product2Id = cart.Id,
+        ProductClassificationAttributeId = pca.Id, AttributeDefinitionId = def.Id,
+        DefaultValue = 'Light Creme with Dark Creme',
+        DisplayType = 'ComboBox', Sequence = 4, IsRequired = false, Status = 'Active');
+    System.debug('created product-level ' + ATTR + ' on MCART-HIGH');
+} else {
+    System.debug('product-level exists, default=[' + existingPad[0].DefaultValue + ']');
+}
+
+for (ProductAttributeDefinition d : [
+    SELECT AttributeDefinition.Code, DefaultValue FROM ProductAttributeDefinition
+    WHERE Product2Id = :cart.Id]) {
+    System.debug('  PAD ' + d.AttributeDefinition.Code + ' default=[' + d.DefaultValue + ']');
+}
+
+===SEED_STEP===11-handles
+/* Stage 11 — push handles as COMPONENTS, one per side.
+ *
+ * The handle was two meshes inside medCartBaseCart.glb, so every cart had one whether or not anyone
+ * asked for it and there was no way to choose a side. It is now its own model
+ * (scripts/tools/rebuild-medCart-cart.mjs strips it from the cart and emits medCartHandleLeft/Right) and
+ * needs a product behind it, because the viewer only draws a part when RCA reports it SELECTED.
+ *
+ * A [0..2] group expresses None / Left / Right / Both structurally, which is better than a picklist
+ * with four values: each handle reaches the quote as its own line with its own price, and "both"
+ * needs no special case.
+ *
+ * PLACEHOLDER PRICE — the spec sheet does not price a handle. Flagged rather than passed off
+ * as the manufacturer's.
+ *
+ * Idempotent. Run AFTER 01/02/03, then deploy metadata and refresh the price book decision table.
+ */
+
+final String FAMILY = 'Medical_Cart';
+
+Pricebook2 standardBook = [SELECT Id FROM Pricebook2 WHERE IsStandard = TRUE LIMIT 1];
+ProductSellingModel oneTime = [
+  SELECT Id FROM ProductSellingModel
+  WHERE SellingModelType = 'OneTime' AND Status = 'Active' LIMIT 1
+];
+Product2 cart = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH' LIMIT 1];
+ProductCategoryProduct anchor = [
+  SELECT ProductCategoryId FROM ProductCategoryProduct WHERE ProductId = :cart.Id LIMIT 1
+];
+
+Map<String, String> NAMES = new Map<String, String>{
+  'MCART-HDL-L' => 'Push Handle - Left',
+  'MCART-HDL-R' => 'Push Handle - Right'
+};
+final Decimal PLACEHOLDER_PRICE = 98;
+
+// --- Products -----------------------------------------------------------------------------------
+Map<String, Product2> existing = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :NAMES.keySet()]) {
+  existing.put(p.ProductCode, p);
+}
+List<Product2> toInsert = new List<Product2>();
+for (String code : NAMES.keySet()) {
+  if (existing.containsKey(code)) { continue; }
+  toInsert.add(new Product2(
+    ProductCode = code, Name = NAMES.get(code), Family = FAMILY, IsActive = true,
+    // Type is left BLANK on purpose: its restricted picklist accepts only 'Bundle', and 'Simple'
+    // is rejected outright. A handle carries no attribute of its own, so it stays static.
+    ConfigureDuringSale = 'NotAllowed'
+  ));
+}
+if (!toInsert.isEmpty()) { insert toInsert; }
+
+Map<String, Id> pid = new Map<String, Id>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :NAMES.keySet()]) {
+  pid.put(p.ProductCode, p.Id);
+}
+
+// --- Sellable -----------------------------------------------------------------------------------
+Set<Id> priced = new Set<Id>();
+for (PricebookEntry e : [
+  SELECT Product2Id FROM PricebookEntry
+  WHERE Pricebook2Id = :standardBook.Id AND Product2Id IN :pid.values()
+]) { priced.add(e.Product2Id); }
+List<PricebookEntry> pbes = new List<PricebookEntry>();
+for (Id p : pid.values()) {
+  if (!priced.contains(p)) {
+    pbes.add(new PricebookEntry(Pricebook2Id = standardBook.Id, Product2Id = p,
+      UnitPrice = PLACEHOLDER_PRICE, IsActive = true));
+  }
+}
+if (!pbes.isEmpty()) { insert pbes; }
+
+Set<Id> modelled = new Set<Id>();
+for (ProductSellingModelOption o : [
+  SELECT Product2Id FROM ProductSellingModelOption WHERE Product2Id IN :pid.values()
+]) { modelled.add(o.Product2Id); }
+List<ProductSellingModelOption> opts = new List<ProductSellingModelOption>();
+for (Id p : pid.values()) {
+  if (!modelled.contains(p)) {
+    opts.add(new ProductSellingModelOption(
+      Product2Id = p, ProductSellingModelId = oneTime.Id, IsDefault = true));
+  }
+}
+if (!opts.isEmpty()) { insert opts; }
+
+// --- Findable in Add Products (independent of sellable, and fails silently if missed) -----------
+Set<Id> catalogued = new Set<Id>();
+for (ProductCategoryProduct c : [
+  SELECT ProductId FROM ProductCategoryProduct
+  WHERE ProductCategoryId = :anchor.ProductCategoryId AND ProductId IN :pid.values()
+]) { catalogued.add(c.ProductId); }
+List<ProductCategoryProduct> pcps = new List<ProductCategoryProduct>();
+for (Id p : pid.values()) {
+  if (!catalogued.contains(p)) {
+    pcps.add(new ProductCategoryProduct(ProductCategoryId = anchor.ProductCategoryId, ProductId = p));
+  }
+}
+if (!pcps.isEmpty()) { insert pcps; }
+
+// --- Bundle structure ---------------------------------------------------------------------------
+ProductRelationshipType relType = [
+  SELECT Id FROM ProductRelationshipType
+  WHERE Name = 'Bundle to Bundle Component Relationship' LIMIT 1
+];
+
+// Group NAME must equal Step_Key__c on the Part records ('Handles'). Group CODE is unique
+// ORG-WIDE, hence the family prefix.
+ProductComponentGroup grp;
+List<ProductComponentGroup> existingGrp = [
+  SELECT Id FROM ProductComponentGroup WHERE Code = 'MCART_HANDLES'
+];
+if (existingGrp.isEmpty()) {
+  grp = new ProductComponentGroup(
+    Name = 'Handles', Code = 'MCART_HANDLES', ParentProductId = cart.Id,
+    MinBundleComponents = 0, MaxBundleComponents = 2, Sequence = 6,
+    Description = 'Push handles. One per side; fit either, both, or none.');
+  insert grp;
+} else {
+  grp = existingGrp[0];
+}
+
+Set<Id> related = new Set<Id>();
+for (ProductRelatedComponent rc : [
+  SELECT ChildProductId FROM ProductRelatedComponent WHERE ParentProductId = :cart.Id
+]) { related.add(rc.ChildProductId); }
+
+List<ProductRelatedComponent> rcs = new List<ProductRelatedComponent>();
+Integer seq = 1;
+for (String code : new List<String>{ 'MCART-HDL-L', 'MCART-HDL-R' }) {
+  Id child = pid.get(code);
+  if (child != null && !related.contains(child)) {
+    rcs.add(new ProductRelatedComponent(
+      ParentProductId = cart.Id, ChildProductId = child,
+      ProductComponentGroupId = grp.Id, ProductRelationshipTypeId = relType.Id,
+      // Quantity ONLY. Min/MaxQuantity are rejected on a component whose quantity is not editable.
+      Quantity = 1, IsQuantityEditable = false, IsDefaultComponent = false,
+      DoesBundlePriceIncludeChild = false, Sequence = seq));
+  }
+  seq++;
+}
+if (!rcs.isEmpty()) { insert rcs; }
+
+System.debug('Handles: ' + toInsert.size() + ' products, ' + pbes.size() + ' prices, ' +
+  pcps.size() + ' catalogue links, ' + rcs.size() + ' related components.');
+System.debug('NEXT: deploy metadata + static resources, then Setup -> Decision Tables -> ' +
+  'Price_Book_Entry_Decision_Table_v2 -> Refresh.');
+
+===SEED_STEP===12-drawer-layout
+/* Stage 12 — the drawer-layout attribute.  GENERATED by build-drawer-metadata.mjs; do not edit.
+ *
+ * The supplied cart had one fixed `drawer_stack` mesh, so the drawers could not be chosen and did
+ * not even read as separate drawers. The bay measures 32.50" over ten pulls at an exact 3.250"
+ * pitch — measured from the supplied model — so the three drawer modules occupy 1, 2 and 3
+ * tiers and a layout is any (a, b, c) with a + 2b + 3c = 10.
+ *
+ * An ATTRIBUTE, not components: a layout is one choice about one cart, and modelling it as
+ * components would need drawer part numbers and prices the spec sheet does not publish. Values are
+ * descriptive for the same reason — a fabricated DR code would look real on a quote.
+ *
+ * Idempotent. Run after 01/02/03, then deploy the metadata. No decision-table refresh is needed:
+ * no product is created.
+ */
+
+final String ATTR = 'MCART_DRAWER_LAYOUT';
+final String LABEL = 'Drawer Layout';
+
+// Value|Code|isDefault|sequence. Codes are family-prefixed because AttributePicklistValue.Code is
+// unique ORG-WIDE, not per picklist.
+List<String> VALUES = new List<String>{
+    '1 x 3in + 3 x 10in|MCART_DRW_1_x_3in_3_x_10in|false|1',
+    '2 x 6in + 2 x 10in|MCART_DRW_2_x_6in_2_x_10in|false|2',
+    '2 x 3in + 1 x 6in + 2 x 10in|MCART_DRW_2_x_3in_1_x_6in_2_x_10in|false|3',
+    '4 x 3in + 2 x 10in|MCART_DRW_4_x_3in_2_x_10in|false|4',
+    '1 x 3in + 3 x 6in + 1 x 10in|MCART_DRW_1_x_3in_3_x_6in_1_x_10in|false|5',
+    '3 x 3in + 2 x 6in + 1 x 10in|MCART_DRW_3_x_3in_2_x_6in_1_x_10in|false|6',
+    '5 x 3in + 1 x 6in + 1 x 10in|MCART_DRW_5_x_3in_1_x_6in_1_x_10in|false|7',
+    '7 x 3in + 1 x 10in|MCART_DRW_7_x_3in_1_x_10in|false|8',
+    '5 x 6in|MCART_DRW_5_x_6in|false|9',
+    '2 x 3in + 4 x 6in|MCART_DRW_2_x_3in_4_x_6in|false|10',
+    '4 x 3in + 3 x 6in|MCART_DRW_4_x_3in_3_x_6in|false|11',
+    '6 x 3in + 2 x 6in|MCART_DRW_6_x_3in_2_x_6in|false|12',
+    '8 x 3in + 1 x 6in|MCART_DRW_8_x_3in_1_x_6in|false|13',
+    '10 x 3in|MCART_DRW_10_x_3in|true|14'
+};
+
+ProductClassification pc = [SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS' LIMIT 1];
+Product2 cart = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH' LIMIT 1];
+
+AttributeDefinition def;
+List<AttributeDefinition> existingDef = [SELECT Id FROM AttributeDefinition WHERE Code = :ATTR];
+if (existingDef.isEmpty()) {
+    // DataType here types the VALUES in the list, not the attribute — there is no 'Picklist'.
+    AttributePicklist pl = new AttributePicklist(
+        Name = LABEL, Code = ATTR + '_PL', Status = 'Active', DataType = 'Text');
+    insert pl;
+
+    List<AttributePicklistValue> vals = new List<AttributePicklistValue>();
+    for (String spec : VALUES) {
+        List<String> bits = spec.split('\\|');
+        vals.add(new AttributePicklistValue(
+            Name = bits[0], Value = bits[0], DisplayValue = bits[0], Code = bits[1],
+            PicklistId = pl.Id, Status = 'Active',
+            IsDefault = Boolean.valueOf(bits[2]), Sequence = Integer.valueOf(bits[3])));
+    }
+    insert vals;   // Status set at insert time — avoids the Draft-default trap entirely
+
+    def = new AttributeDefinition(
+        Name = LABEL, Label = LABEL, DeveloperName = ATTR,
+        Code = ATTR, DataType = 'Picklist', PicklistId = pl.Id, IsActive = true);
+    insert def;
+    System.debug('created ' + ATTR + ' with ' + vals.size() + ' layouts');
+} else {
+    def = existingDef[0];
+    System.debug('attr exists: ' + ATTR);
+}
+
+ProductClassificationAttr pca;
+List<ProductClassificationAttr> existingPca = [
+    SELECT Id FROM ProductClassificationAttr
+    WHERE ProductClassificationId = :pc.Id AND AttributeDefinitionId = :def.Id];
+if (existingPca.isEmpty()) {
+    pca = new ProductClassificationAttr(
+        Name = LABEL, ProductClassificationId = pc.Id, AttributeDefinitionId = def.Id,
+        DisplayType = 'ComboBox', Sequence = 5, IsRequired = false, Status = 'Active');
+    insert pca;
+} else {
+    pca = existingPca[0];
+}
+
+// ProductAttributeDefinition.DefaultValue is the ONLY level that actually shows a default, and it
+// must name an ACTIVE picklist value.
+List<ProductAttributeDefinition> existingPad = [
+    SELECT Id FROM ProductAttributeDefinition
+    WHERE Product2Id = :cart.Id AND ProductClassificationAttributeId = :pca.Id];
+if (existingPad.isEmpty()) {
+    insert new ProductAttributeDefinition(
+        Name = LABEL, Product2Id = cart.Id,
+        ProductClassificationAttributeId = pca.Id, AttributeDefinitionId = def.Id,
+        DefaultValue = '10 x 3in',
+        DisplayType = 'ComboBox', Sequence = 5, IsRequired = false, Status = 'Active');
+    System.debug('created product-level ' + ATTR + ' on MCART-HIGH');
+}
+
+for (ProductAttributeDefinition d : [
+    SELECT AttributeDefinition.Code, DefaultValue FROM ProductAttributeDefinition
+    WHERE Product2Id = :cart.Id]) {
+    System.debug('  PAD ' + d.AttributeDefinition.Code + ' default=[' + d.DefaultValue + ']');
+}
+
+===SEED_STEP===13-hide-components-from-catalog
+/* Stage 13 — a bundle's COMPONENTS should not be browsable on their own.
+ *
+ * Browse Catalog → Hardware Catalog → Clinical Carts listed 41 products: two bundles and thirty-nine
+ * of their own accessories. A rep browsing for a cart had to pick it out of its own parts list, and
+ * adding "Sharps Container" straight to a quote produces a loose line belonging to no cart.
+ *
+ * Cause: every setup script links each product it creates into the category, because
+ * `ProductCategoryProduct` is what makes a product FINDABLE in Add Products. That is required for a
+ * BUNDLE — it is what a rep searches for — and wrong for a component, which is chosen inside the
+ * configurator and never browsed.
+ *
+ * Removing it is safe, and this is the part worth knowing: catalogue membership is only about the
+ * Add Products picker. A component is resolved during configuration from `configure`'s own
+ * `productComponentGroups[].components[]`, and the fallback path (`getAddableProductRefs`) resolves
+ * by ProductCode over Product2/PricebookEntry/ProductSellingModel. Neither reads the category.
+ * Sellability (PricebookEntry + ProductSellingModelOption) is untouched.
+ *
+ * GENERIC BY CONSTRUCTION: it names no product and no family. Anything that is some bundle's
+ * `ProductRelatedComponent.ChildProductId` is a component, so this fixes every family at once and
+ * keeps fixing new ones. Reversible — re-running a family's own products script re-adds the links.
+ */
+
+// Every product that is a component of something. That, and only that, is what disqualifies it.
+Set<Id> componentIds = new Set<Id>();
+for (ProductRelatedComponent rc : [SELECT ChildProductId FROM ProductRelatedComponent]) {
+  componentIds.add(rc.ChildProductId);
+}
+
+// A product that is BOTH a bundle and a component of a larger bundle stays browsable — a rep may
+// legitimately sell it standalone. Only leaf components are hidden.
+Set<Id> bundleIds = new Set<Id>();
+for (Product2 p : [SELECT Id FROM Product2 WHERE Type = 'Bundle']) {
+  bundleIds.add(p.Id);
+}
+
+List<ProductCategoryProduct> toDelete = new List<ProductCategoryProduct>();
+for (ProductCategoryProduct pcp : [
+  SELECT Id, ProductId, Product.ProductCode, Product.Name, ProductCategory.Name
+  FROM ProductCategoryProduct
+]) {
+  if (componentIds.contains(pcp.ProductId) && !bundleIds.contains(pcp.ProductId)) {
+    toDelete.add(pcp);
+    System.debug('hide  ' + pcp.ProductCategory.Name + ' / ' +
+      pcp.Product.ProductCode + '  ' + pcp.Product.Name);
+  }
+}
+
+if (!toDelete.isEmpty()) { delete toDelete; }
+System.debug('Removed ' + toDelete.size() + ' component(s) from catalogue browsing.');
+
+for (ProductCategoryProduct pcp : [
+  SELECT Product.ProductCode, Product.Name, ProductCategory.Name
+  FROM ProductCategoryProduct
+  ORDER BY ProductCategory.Name, Product.ProductCode
+]) {
+  System.debug('still browsable: ' + pcp.ProductCategory.Name + ' / ' +
+    pcp.Product.ProductCode + '  ' + pcp.Product.Name);
+}
+
+===SEED_STEP===14-lock-single-quantities
+/* Stage 14 — a component that can only ever be 1 gets its quantity box LOCKED.
+ *
+ * Every accessory was created `IsQuantityEditable = true` with `MinQuantity = MaxQuantity = 1`, so
+ * RCA rendered an editable spinner that could only ever hold the value it already had. A control
+ * that cannot change anything is worse than no control: a rep tries it, nothing happens, and they
+ * are left wondering whether the configurator is broken.
+ *
+ * The fix is `IsQuantityEditable = false`, and the platform then prints the fixed quantity as text.
+ * Min/MaxQuantity must be NULLED in the same update — they are REJECTED on a component whose
+ * quantity is not editable ("Select 'Allow quantity changes' and then edit the minimum quantity"),
+ * which is the opposite of the constraint that applies once it IS editable.
+ *
+ * GENUINELY MULTI-QUANTITY COMPONENTS ARE LEFT ALONE, and that is the whole point of driving this
+ * off MaxQuantity rather than a list: the manifest says a storage bin fits "up to 5 across" and the
+ * NARC kits up to 4, so those keep an editable box with their real ceiling. Anything whose ceiling
+ * is 1 is not a quantity decision at all.
+ *
+ * GENERIC: it names no product and no family — any component of any bundle whose MaxQuantity is 1
+ * is locked. Re-runnable, and reversible by setting IsQuantityEditable back to true with a Min/Max.
+ */
+
+List<ProductRelatedComponent> toLock = new List<ProductRelatedComponent>();
+List<ProductRelatedComponent> keep = new List<ProductRelatedComponent>();
+
+for (ProductRelatedComponent rc : [
+  SELECT Id, ChildProduct.ProductCode, ChildProduct.Name, Quantity,
+         MinQuantity, MaxQuantity, IsQuantityEditable, ProductComponentGroup.Name,
+         ParentProduct.ProductCode
+  FROM ProductRelatedComponent
+  WHERE ParentProduct.Type = 'Bundle'
+]) {
+  Boolean onlyEverOne = rc.MaxQuantity != null && rc.MaxQuantity <= 1;
+  if (onlyEverOne && rc.IsQuantityEditable == true) {
+    rc.IsQuantityEditable = false;
+    rc.Quantity = 1;
+    // Both must go, not just one — the platform rejects either while quantity is fixed.
+    rc.MinQuantity = null;
+    rc.MaxQuantity = null;
+    toLock.add(rc);
+  } else if (!onlyEverOne) {
+    keep.add(rc);
+  }
+}
+
+List<Database.SaveResult> results = Database.update(toLock, false);
+Integer ok = 0;
+for (Integer i = 0; i < results.size(); i++) {
+  if (results[i].isSuccess()) {
+    ok++;
+  } else {
+    System.debug('FAILED ' + toLock[i].ChildProduct.ProductCode + ': ' + results[i].getErrors());
+  }
+}
+System.debug('Locked to quantity 1: ' + ok + ' of ' + toLock.size());
+for (ProductRelatedComponent rc : toLock) {
+  System.debug('  locked  ' + rc.ParentProduct.ProductCode + ' / ' + rc.ChildProduct.ProductCode +
+    '  ' + rc.ChildProduct.Name);
+}
+System.debug('Left editable (can genuinely be more than one):');
+for (ProductRelatedComponent rc : keep) {
+  System.debug('  editable ' + rc.ParentProduct.ProductCode + ' / ' + rc.ChildProduct.ProductCode +
+    '  max=' + rc.MaxQuantity + '  ' + rc.ChildProduct.Name);
+}
+
+===SEED_STEP===15-divider-colour-to-component
+/* Stage 15 — Divider Kit Colour belongs to the DRAWER INSERT, not to the cart.
+ *
+ * The user's point, and it is the project's own rule: "if the attribute would be meaningless when a
+ * component is absent, it belongs to that component." A cart with no divider kit on it was still
+ * showing "Divider Kit Colour: Blush Salmon" — the same wart that "Storage Bin Size: Medium on a
+ * cart with no bin" was, and fixed the same way.
+ *
+ * RCA instantiates an attribute per quote line, so moving it to the kits means the colour appears on
+ * the KIT's own line — the pencil beside a selected component in RCA's option group — and not at all
+ * until a kit is chosen.
+ *
+ * THREE THINGS ARE REQUIRED, and missing any one leaves a silent half-state:
+ *   1. The kits need their OWN ProductClassification. They must never share the cart's, or RCA
+ *      copies every cart attribute onto every kit line.
+ *   2. `ProductAttributeDefinition.DefaultValue` — the only level that actually shows a default.
+ *   3. `ConfigureDuringSale = 'Allowed'` on the kits, or the picklist renders READ-ONLY: a static
+ *      product cannot have its attributes configured at run time.
+ *
+ * The style rules need no change: they target the `Drawer Inserts` GROUP, which both kits are in.
+ *
+ * KNOWN LIMITATION, stated rather than hidden: both kits can be on one cart, and the viewer keys
+ * attribute values by definition Id alone, so two kits with DIFFERENT colours render the same
+ * colour. RCA and the quote stay correct. The per-line fix for that was built and reverted on
+ * 2026-09-07 (see CLAUDE.md) and should only come back if a product actually needs it.
+ */
+
+final String ATTR = 'MCART_DIVIDER_COLOR';
+final List<String> KIT_CODES = new List<String>{ 'NARC-STD', 'NARC-HALF' };
+final String CLASS_CODE = 'MCART_DRAWER_INSERTS';
+
+// PicklistId must be in the SELECT — reading an unqueried field is a RUNTIME failure here,
+// not a compile error (the documented SOQL field-list trap).
+AttributeDefinition def = [
+  SELECT Id, Name, PicklistId FROM AttributeDefinition WHERE Code = :ATTR LIMIT 1
+];
+
+// The first ACTIVE value by sequence — the default must name an active value or it is rejected.
+AttributePicklistValue firstValue = [
+  SELECT Id, Name, Value FROM AttributePicklistValue
+  WHERE PicklistId = :def.PicklistId AND Status = 'Active'
+  ORDER BY Sequence NULLS LAST, Name
+  LIMIT 1
+];
+System.debug('default will be: ' + firstValue.Value);
+
+// ---- the kits' own classification -------------------------------------------------------------
+ProductClassification pc;
+List<ProductClassification> existing = [
+  SELECT Id FROM ProductClassification WHERE Code = :CLASS_CODE
+];
+if (existing.isEmpty()) {
+  pc = new ProductClassification(
+    Name = 'Configurable Drawer Inserts', Code = CLASS_CODE, Status = 'Active');
+  insert pc;
+} else {
+  pc = existing[0];
+}
+
+ProductClassificationAttr pca;
+List<ProductClassificationAttr> existingPca = [
+  SELECT Id FROM ProductClassificationAttr
+  WHERE ProductClassificationId = :pc.Id AND AttributeDefinitionId = :def.Id];
+if (existingPca.isEmpty()) {
+  pca = new ProductClassificationAttr(
+    Name = def.Name, ProductClassificationId = pc.Id, AttributeDefinitionId = def.Id,
+    DisplayType = 'ComboBox', Sequence = 1, IsRequired = false, Status = 'Active');
+  insert pca;
+} else {
+  pca = existingPca[0];
+}
+
+// ---- point the kits at it, and make them configurable -----------------------------------------
+List<Product2> kits = [SELECT Id, ProductCode, BasedOnId, ConfigureDuringSale
+                       FROM Product2 WHERE ProductCode IN :KIT_CODES];
+List<Product2> toUpdate = new List<Product2>();
+for (Product2 kit : kits) {
+  Boolean changed = false;
+  if (kit.BasedOnId != pc.Id) { kit.BasedOnId = pc.Id; changed = true; }
+  // Without this the attribute renders greyed out — a static product cannot be configured at run
+  // time, however correct every other level is.
+  if (kit.ConfigureDuringSale != 'Allowed') { kit.ConfigureDuringSale = 'Allowed'; changed = true; }
+  if (changed) { toUpdate.add(kit); }
+}
+if (!toUpdate.isEmpty()) { update toUpdate; }
+
+Set<Id> kitIds = new Set<Id>();
+for (Product2 kit : kits) { kitIds.add(kit.Id); }
+
+Set<Id> already = new Set<Id>();
+for (ProductAttributeDefinition pad : [
+  SELECT Product2Id FROM ProductAttributeDefinition
+  WHERE Product2Id IN :kitIds AND AttributeDefinitionId = :def.Id]) {
+  already.add(pad.Product2Id);
+}
+List<ProductAttributeDefinition> pads = new List<ProductAttributeDefinition>();
+for (Product2 kit : kits) {
+  if (already.contains(kit.Id)) { continue; }
+  pads.add(new ProductAttributeDefinition(
+    Name = def.Name, Product2Id = kit.Id,
+    ProductClassificationAttributeId = pca.Id, AttributeDefinitionId = def.Id,
+    DefaultValue = firstValue.Value,
+    DisplayType = 'ComboBox', Sequence = 1, IsRequired = false, Status = 'Active'));
+}
+if (!pads.isEmpty()) { insert pads; }
+
+// ---- take it OFF the cart ---------------------------------------------------------------------
+Product2 cart = [SELECT Id FROM Product2 WHERE ProductCode = 'MCART-HIGH' LIMIT 1];
+List<ProductAttributeDefinition> cartPads = [
+  SELECT Id FROM ProductAttributeDefinition
+  WHERE Product2Id = :cart.Id AND AttributeDefinitionId = :def.Id];
+if (!cartPads.isEmpty()) { delete cartPads; }
+
+ProductClassification cartClass = [
+  SELECT Id FROM ProductClassification WHERE Code = 'CONFIGURABLE_CLINICAL_CARTS' LIMIT 1];
+List<ProductClassificationAttr> cartPcas = [
+  SELECT Id FROM ProductClassificationAttr
+  WHERE ProductClassificationId = :cartClass.Id AND AttributeDefinitionId = :def.Id];
+if (!cartPcas.isEmpty()) { delete cartPcas; }
+
+System.debug('Moved ' + ATTR + ' to ' + pads.size() + ' kit(s); removed ' + cartPads.size() +
+  ' product-level and ' + cartPcas.size() + ' classification-level row(s) from the cart.');
+
+for (ProductAttributeDefinition d : [
+  SELECT Product2.ProductCode, AttributeDefinition.Code, DefaultValue
+  FROM ProductAttributeDefinition
+  WHERE Product2Id = :cart.Id OR Product2Id IN :kitIds
+  ORDER BY Product2.ProductCode]) {
+  System.debug('  ' + d.Product2.ProductCode.rightPad(12) + ' ' +
+    d.AttributeDefinition.Code.rightPad(22) + ' default=[' + d.DefaultValue + ']');
+}
+
+===SEED_STEP===17-order-drawer-layouts
+/* Stage 17 — put the drawer layouts in an order a rep would expect to read them.
+ *
+ * They were sequenced in the order the arithmetic enumerates them (`a + 2b + 3c = 10`, c
+ * descending), which starts at "1 x 3in + 3 x 10in" — an unusual cart. Now that the default is
+ * whatever sits FIRST in the list, that order is user-facing and needs to mean something.
+ *
+ * Ordered by number of 3" drawers, descending: the all-3" cart leads, and each step down trades
+ * shallow drawers for deeper ones. That also puts "10 x 3in" first, which is the layout baked into
+ * the bare cart model as its pre-attribute fallback — so the two agree instead of momentarily
+ * disagreeing on open.
+ *
+ * Run BEFORE 16-default-to-first-value.apex, which reads this order.
+ */
+
+AttributeDefinition def = [
+  SELECT Id, PicklistId FROM AttributeDefinition WHERE Code = 'MCART_DRAWER_LAYOUT' LIMIT 1
+];
+
+List<AttributePicklistValue> values = [
+  SELECT Id, Value, Sequence FROM AttributePicklistValue WHERE PicklistId = :def.PicklistId
+];
+
+// "N x 3in" leads the label whenever the layout has any 3" drawers; sort on that count descending.
+Map<Id, Integer> threeInchCount = new Map<Id, Integer>();
+for (AttributePicklistValue v : values) {
+  Integer count = 0;
+  Matcher m = Pattern.compile('(\\d+) x 3in').matcher(v.Value);
+  if (m.find()) { count = Integer.valueOf(m.group(1)); }
+  threeInchCount.put(v.Id, count);
+}
+
+// Simple selection sort — 14 rows, and it keeps the ordering rule readable.
+List<AttributePicklistValue> ordered = new List<AttributePicklistValue>();
+List<AttributePicklistValue> remaining = new List<AttributePicklistValue>(values);
+while (!remaining.isEmpty()) {
+  Integer bestIndex = 0;
+  for (Integer i = 1; i < remaining.size(); i++) {
+    Integer a = threeInchCount.get(remaining[i].Id);
+    Integer b = threeInchCount.get(remaining[bestIndex].Id);
+    if (a > b || (a == b && remaining[i].Value < remaining[bestIndex].Value)) {
+      bestIndex = i;
+    }
+  }
+  ordered.add(remaining.remove(bestIndex));
+}
+
+for (Integer i = 0; i < ordered.size(); i++) {
+  ordered[i].Sequence = i + 1;
+}
+update ordered;
+
+for (AttributePicklistValue v : ordered) {
+  System.debug('  ' + String.valueOf(v.Sequence).leftPad(2) + '  ' + v.Value);
+}
+System.debug('Re-sequenced ' + ordered.size() + ' drawer layouts; first is "' + ordered[0].Value + '"');
+
+===SEED_STEP===16-default-to-first-value
+/* Stage 16 — every picklist attribute defaults to the FIRST value in its own list.
+ *
+ * Defaults had been chosen one at a time as each attribute was built, so what a rep saw on opening
+ * Configure did not match the order they then read in the dropdown — Lock Type opened on "Keyless"
+ * with "Core" listed above it. One consistent rule ("the top one") is easier to trust than a set of
+ * individually defensible choices, and it removes the question entirely for every future attribute.
+ *
+ * GENERIC: driven off Sequence, names no attribute and no product, so it covers Sample_Tower and
+ * Sample_Workstation too and keeps working as attributes are added.
+ *
+ * RUN ORDER MATTERS, because a blanket rule overwrites a deliberate per-product one:
+ *   1. `17-order-drawer-layouts.apex`  — this reads the order it sets.
+ *   2. this script.
+ *   3. Any product-specific default script runs LAST, so it is not overwritten by this one.
+ *
+ * `ProductAttributeDefinition.DefaultValue` is the ONLY level that actually shows a default —
+ * AttributePicklistValue.IsDefault, AttributeDefinition.DefaultValue and
+ * ProductClassificationAttr.DefaultValue all do nothing. The value must also name an ACTIVE
+ * picklist value, so Draft values are excluded and the update is partial-success: one attribute
+ * whose values are all Draft must not roll back the rest.
+ */
+
+// picklist -> its first ACTIVE value, by the order a rep reads them in the dropdown.
+Map<Id, String> firstValueByPicklist = new Map<Id, String>();
+Map<Id, Decimal> bestSequence = new Map<Id, Decimal>();
+for (AttributePicklistValue v : [
+  SELECT PicklistId, Value, Sequence
+  FROM AttributePicklistValue
+  WHERE Status = 'Active' AND PicklistId != NULL
+  ORDER BY Sequence NULLS LAST, Name
+]) {
+  Decimal seq = v.Sequence == null ? 999999 : v.Sequence;
+  if (!bestSequence.containsKey(v.PicklistId) || seq < bestSequence.get(v.PicklistId)) {
+    bestSequence.put(v.PicklistId, seq);
+    firstValueByPicklist.put(v.PicklistId, v.Value);
+  }
+}
+
+Map<Id, Id> picklistByDefinition = new Map<Id, Id>();
+for (AttributeDefinition d : [
+  SELECT Id, PicklistId FROM AttributeDefinition
+  WHERE DataType = 'Picklist' AND PicklistId != NULL AND IsActive = TRUE
+]) {
+  picklistByDefinition.put(d.Id, d.PicklistId);
+}
+
+List<ProductAttributeDefinition> toUpdate = new List<ProductAttributeDefinition>();
+List<String> plan = new List<String>();
+for (ProductAttributeDefinition pad : [
+  SELECT Id, DefaultValue, AttributeDefinitionId,
+         Product2.ProductCode, AttributeDefinition.Code
+  FROM ProductAttributeDefinition
+  WHERE AttributeDefinitionId IN :picklistByDefinition.keySet()
+]) {
+  Id picklistId = picklistByDefinition.get(pad.AttributeDefinitionId);
+  String want = firstValueByPicklist.get(picklistId);
+  if (want == null || want == pad.DefaultValue) { continue; }
+  plan.add(pad.Product2.ProductCode + ' / ' + pad.AttributeDefinition.Code +
+    '  [' + pad.DefaultValue + '] -> [' + want + ']');
+  pad.DefaultValue = want;
+  toUpdate.add(pad);
+}
+
+// Partial success: an attribute whose values are Draft must not take the rest of them down.
+List<Database.SaveResult> results = Database.update(toUpdate, false);
+Integer ok = 0;
+for (Integer i = 0; i < results.size(); i++) {
+  if (results[i].isSuccess()) {
+    System.debug('  ' + plan[i]);
+    ok++;
+  } else {
+    System.debug('  FAILED ' + plan[i] + ' : ' + results[i].getErrors());
+  }
+}
+System.debug('Defaults aligned to first value: ' + ok + ' of ' + toUpdate.size());
+
+System.debug('Medical Cart defaults now:');
+for (ProductAttributeDefinition d : [
+  SELECT Product2.ProductCode, AttributeDefinition.Code, DefaultValue
+  FROM ProductAttributeDefinition
+  WHERE AttributeDefinition.Code LIKE 'MCART%'
+  ORDER BY Product2.ProductCode, AttributeDefinition.Code
+]) {
+  System.debug('  ' + d.Product2.ProductCode.rightPad(12) + ' ' +
+    d.AttributeDefinition.Code.rightPad(22) + ' [' + d.DefaultValue + ']');
+}
+
+===SEED_STEP===18-attribute-pricing
+/* Stage 18 - attribute-based pricing. Each picklist value below adds an amount to the price of the product that
+   owns the attribute, through RCA's own Attribute Based Adjustment schedule. RCA requires every rule to name a value
+   for EVERY price-impacting attribute of its product, so a product with several is priced as the full matrix of
+   value combinations, each rule carrying the summed amount. Prices are demo placeholders. Run after 16.
+   Afterwards: Setup / Salesforce Pricing Setup / Sync Pricing Data. */
+
+// productCode => attributeCode => value => amount added to the list price. Unlisted values add 0.
+Map<String, Map<String, Map<String, Decimal>>> PRICES = new Map<String, Map<String, Map<String, Decimal>>>{
+    'MCART-HIGH' => new Map<String, Map<String, Decimal>>{
+        'MCART_LOCK_TYPE' => new Map<String, Decimal>{ 'Keyless' => 185, 'Auto-Relock' => 295 },
+        'MCART_CART_COLOR' => new Map<String, Decimal>{ 'Extreme Blue' => 120, 'Emergency Red' => 120, 'Champagne Metallic' => 210 },
+        'MCART_DRAWER_LAYOUT' => new Map<String, Decimal>{
+            '8 x 3in + 1 x 6in' => 15, '7 x 3in + 1 x 10in' => 30, '6 x 3in + 2 x 6in' => 30, '4 x 3in + 2 x 10in' => 60,
+            '1 x 3in + 3 x 10in' => 90, '2 x 6in + 2 x 10in' => 90, '5 x 6in' => 75 }
+    },
+    'NARC-STD' => new Map<String, Map<String, Decimal>>{
+        'MCART_DIVIDER_COLOR' => new Map<String, Decimal>{ 'Cantaloupe' => 10, 'Extreme Yellow' => 10, 'Horizon Blue' => 10, 'Lavender' => 15, 'Pure Lime' => 15 }
+    },
+    'NARC-HALF' => new Map<String, Map<String, Decimal>>{
+        'MCART_DIVIDER_COLOR' => new Map<String, Decimal>{ 'Cantaloupe' => 8, 'Extreme Yellow' => 8, 'Horizon Blue' => 8, 'Lavender' => 12, 'Pure Lime' => 12 }
+    },
+    'MCART-BIN' => new Map<String, Map<String, Decimal>>{
+        'MCART_BIN_SIZE' => new Map<String, Decimal>{ 'Small (12080)' => -4, 'Large (12082)' => 8 }
+    },
+    'MCART-TILT' => new Map<String, Map<String, Decimal>>{
+        'MCART_TILT_BIN_COUNT' => new Map<String, Decimal>{ '5-Bin (12087)' => 20, '6-Bin (12086)' => 40 }
+    },
+    'MCART-SHELF' => new Map<String, Map<String, Decimal>>{
+        'MCART_SHELF_TIERS' => new Map<String, Decimal>{ '3-Tier' => 40 }
+    }
+};
+
+// The rule count is the product of each priced product's value counts, so these values are retired to keep it small.
+Set<String> RETIRED = new Set<String>{ 'Extreme Green', 'Extreme Yellow', 'Light Creme with Red Accents', 'Light Creme with Blue Accents',
+    '5 x 3in + 1 x 6in + 1 x 10in', '3 x 3in + 2 x 6in + 1 x 10in', '2 x 3in + 1 x 6in + 2 x 10in', '1 x 3in + 3 x 6in + 1 x 10in',
+    '4 x 3in + 3 x 6in', '2 x 3in + 4 x 6in' };
+Set<Id> retiredPicklists = new Set<Id>();
+for (AttributeDefinition d : [SELECT PicklistId FROM AttributeDefinition WHERE Code IN ('MCART_CART_COLOR', 'MCART_DRAWER_LAYOUT')]) retiredPicklists.add(d.PicklistId);
+List<AttributePicklistValue> retire = [SELECT Id FROM AttributePicklistValue WHERE PicklistId IN :retiredPicklists AND Value IN :RETIRED AND Status = 'Active'];
+for (AttributePicklistValue v : retire) v.Status = 'Inactive';
+if (!retire.isEmpty()) update retire;
+
+List<PriceAdjustmentSchedule> schedules = [SELECT Id FROM PriceAdjustmentSchedule WHERE ScheduleType = 'Attribute' AND IsActive = TRUE ORDER BY CreatedDate LIMIT 1];
+if (schedules.isEmpty()) throw new HandledException('No active attribute price adjustment schedule exists. Create one in Salesforce Pricing Setup first.');
+final Id SCHEDULE = schedules[0].Id;
+
+Map<String, Product2> products = new Map<String, Product2>();
+for (Product2 p : [SELECT Id, ProductCode FROM Product2 WHERE ProductCode IN :PRICES.keySet()]) products.put(p.ProductCode, p);
+
+Set<String> attrCodes = new Set<String>();
+for (Map<String, Map<String, Decimal>> m : PRICES.values()) attrCodes.addAll(m.keySet());
+Map<String, AttributeDefinition> definitionByCode = new Map<String, AttributeDefinition>();
+Set<Id> picklistIds = new Set<Id>();
+for (AttributeDefinition d : [SELECT Id, Code, PicklistId FROM AttributeDefinition WHERE Code IN :attrCodes]) { definitionByCode.put(d.Code, d); picklistIds.add(d.PicklistId); }
+Map<Id, List<String>> valuesByPicklist = new Map<Id, List<String>>();
+for (AttributePicklistValue v : [SELECT PicklistId, Value FROM AttributePicklistValue WHERE PicklistId IN :picklistIds AND Status = 'Active' ORDER BY Sequence]) {
+    if (!valuesByPicklist.containsKey(v.PicklistId)) valuesByPicklist.put(v.PicklistId, new List<String>());
+    valuesByPicklist.get(v.PicklistId).add(v.Value);
+}
+
+// The attribute must be flagged price-impacting at both levels or pricing ignores it.
+Set<Id> definitionIds = new Set<Id>();
+for (AttributeDefinition d : definitionByCode.values()) definitionIds.add(d.Id);
+List<ProductAttributeDefinition> pads = [SELECT Id, IsPriceImpacting, ProductClassificationAttributeId FROM ProductAttributeDefinition
+                                         WHERE Product2Id IN :products.values() AND AttributeDefinitionId IN :definitionIds];
+Set<Id> pcaIds = new Set<Id>();
+List<ProductAttributeDefinition> padUpdates = new List<ProductAttributeDefinition>();
+for (ProductAttributeDefinition pad : pads) {
+    pcaIds.add(pad.ProductClassificationAttributeId);
+    if (pad.IsPriceImpacting != true) { pad.IsPriceImpacting = true; padUpdates.add(pad); }
+}
+List<ProductClassificationAttr> pcaUpdates = new List<ProductClassificationAttr>();
+for (ProductClassificationAttr pca : [SELECT Id, IsPriceImpacting FROM ProductClassificationAttr WHERE Id IN :pcaIds])
+    if (pca.IsPriceImpacting != true) { pca.IsPriceImpacting = true; pcaUpdates.add(pca); }
+if (!pcaUpdates.isEmpty()) update pcaUpdates;
+if (!padUpdates.isEmpty()) update padUpdates;
+
+// A product that already has adjustments was priced by an earlier run.
+Set<Id> alreadyPriced = new Set<Id>();
+for (AttributeBasedAdjustment a : [SELECT ProductId FROM AttributeBasedAdjustment WHERE ProductId IN :products.values()]) alreadyPriced.add(a.ProductId);
+
+List<AttributeBasedAdjRule> rules = new List<AttributeBasedAdjRule>();
+List<List<AttributeAdjustmentCondition>> conditionsByRule = new List<List<AttributeAdjustmentCondition>>();
+List<AttributeBasedAdjustment> adjustments = new List<AttributeBasedAdjustment>();
+for (String productCode : PRICES.keySet()) {
+    Product2 p = products.get(productCode);
+    if (p == null) throw new HandledException('Product ' + productCode + ' not found - run the earlier setup scripts first.');
+    if (alreadyPriced.contains(p.Id)) continue;
+    List<String> codes = new List<String>(PRICES.get(productCode).keySet());
+    // Each combination is a list of value indexes, one per attribute, enumerated like an odometer.
+    List<List<String>> axes = new List<List<String>>();
+    for (String code : codes) {
+        AttributeDefinition d = definitionByCode.get(code);
+        if (d == null) throw new HandledException('Attribute ' + code + ' not found.');
+        axes.add(valuesByPicklist.get(d.PicklistId));
+    }
+    List<Integer> idx = new List<Integer>();
+    for (Integer i = 0; i < axes.size(); i++) idx.add(0);
+    Integer n = 0;
+    while (true) {
+        Decimal amount = 0;
+        List<AttributeAdjustmentCondition> conds = new List<AttributeAdjustmentCondition>();
+        for (Integer i = 0; i < codes.size(); i++) {
+            String value = axes[i][idx[i]];
+            Decimal delta = PRICES.get(productCode).get(codes[i]).get(value);
+            if (delta != null) amount += delta;
+            conds.add(new AttributeAdjustmentCondition(ProductId = p.Id, AttributeDefinitionId = definitionByCode.get(codes[i]).Id, Operator = 'equals', StringValue = value));
+        }
+        if (amount != 0) {
+            n++;
+            rules.add(new AttributeBasedAdjRule(Name = productCode + ' attribute price ' + n));
+            conditionsByRule.add(conds);
+            // No selling model: configured quote lines carry none, and the decision table matches it with Equals.
+            adjustments.add(new AttributeBasedAdjustment(PriceAdjustmentScheduleId = SCHEDULE, ProductId = p.Id, AdjustmentType = 'Amount',
+                // An Amount adjustment is a discount, so a surcharge is stored negative.
+                AdjustmentValue = -amount, EffectiveFrom = Datetime.newInstanceGmt(2026, 1, 1)));
+        }
+        Integer k = axes.size() - 1;
+        while (k >= 0 && idx[k] == axes[k].size() - 1) { idx[k] = 0; k--; }
+        if (k < 0) break;
+        idx[k]++;
+    }
+}
+if (!rules.isEmpty()) {
+    insert rules;
+    List<AttributeAdjustmentCondition> conditions = new List<AttributeAdjustmentCondition>();
+    for (Integer i = 0; i < rules.size(); i++) {
+        for (AttributeAdjustmentCondition c : conditionsByRule[i]) { c.AttributeBasedAdjRuleId = rules[i].Id; conditions.add(c); }
+        adjustments[i].AttributeBasedAdjRuleId = rules[i].Id;
+    }
+    insert conditions;
+    insert adjustments;
+}
+System.debug('price-impacting PCA=' + pcaUpdates.size() + ' PAD=' + padUpdates.size() + ' new price rules=' + rules.size());
+

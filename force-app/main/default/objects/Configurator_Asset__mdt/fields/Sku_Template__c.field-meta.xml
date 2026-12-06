@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <inlineHelpText>Optional, e.g. AM{AM_HEIGHT}-{AM_COLOR}; each {CODE} is an attribute Code.</inlineHelpText>
+    <description>Base product only: pattern that builds the part number from attribute values.</description>
+    <fullName>Sku_Template__c</fullName>
+    <externalId>false</externalId>
+    <label>SKU Template</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

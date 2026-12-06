@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Quote document section with the quote lines grouped by bundle and the totals.</description>
+    <apiVersion>64.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Quote Lines and Totals</masterLabel>
+    <targets>
+        <target>lightning__ServiceDocument</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__ServiceDocument">
+            <property name="heading" type="String" label="Section heading" default="Quote summary" description="Title shown above the line table." />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

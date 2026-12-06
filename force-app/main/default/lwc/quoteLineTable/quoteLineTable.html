@@ -1,0 +1,69 @@
+<template>
+  <template if:true={hasRows}>
+    <div class="qt">
+      <table class="qt-title">
+        <tbody>
+          <tr>
+            <td class="qt-eyebrow">{heading}</td>
+            <td class="qt-count">{lineCountLabel}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table class="qt-table">
+        <thead>
+          <tr>
+            <th class="qt-th qt-th-name">Product</th>
+            <th class="qt-th qt-th-qty">Qty</th>
+            <th class="qt-th qt-th-unit">Unit price</th>
+            <template if:true={showDiscountColumn}>
+              <th class="qt-th qt-th-disc">Discount</th>
+            </template>
+            <th class="qt-th qt-th-amount">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template for:each={rows} for:item="row">
+            <tr key={row.key} class={row.rowClass}>
+              <td class={row.nameClass}>
+                {row.productName}
+                <span class="qt-code">{row.productCode}</span>
+              </td>
+              <td class={row.cellClass}>{row.quantity}</td>
+              <td class={row.cellClass}>{row.unitPrice}</td>
+              <template if:true={showDiscountColumn}>
+                <td class={row.cellClass}>{row.discount}</td>
+              </template>
+              <td class={row.cellClass}>{row.lineTotal}</td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+
+      <!-- An outer two-cell table rather than a floated or auto-margined block. -->
+      <table class="qt-foot">
+        <tbody>
+          <tr>
+            <td class="qt-foot-gap"></td>
+            <td class="qt-foot-panel">
+              <table class="qt-totals">
+                <tbody>
+                  <template for:each={totalRows} for:item="row">
+                    <tr key={row.key}>
+                      <td class="qt-total-label">{row.label}</td>
+                      <td class="qt-total-value">{row.value}</td>
+                    </tr>
+                  </template>
+                  <tr>
+                    <td class="qt-grand-label">Total due</td>
+                    <td class="qt-grand-value">{grandTotal}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+</template>

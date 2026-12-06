@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Mosaic 3D product configurator app with the post-install setup guide.</description>
+    <brand>
+        <headerColor>#1B3A8F</headerColor>
+        <logo>Mosaic_Logo</logo>
+        <logoVersion>1</logoVersion>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <label>Mosaic</label>
+    <navType>Standard</navType>
+    <tabs>Configurator_Setup</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>
