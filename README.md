@@ -27,7 +27,9 @@ the **Quick Find** box on the left. Allow about an hour the first time.
 1. A Salesforce org with **Revenue Cloud Advanced** (Product Configurator, Salesforce Pricing and Document Builder turned on).
    A Developer Edition org with Revenue Cloud works.
 2. You are a **System Administrator** in that org.
-3. On your computer: [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) (LTS) and the
+3. At least **2 MB of free data storage** (Setup > Quick Find **Storage Usage**). The demo product and its pricing rules need about that,
+   and a Developer Edition org only has 5 MB in total.
+4. On your computer: [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) (LTS) and the
    [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Check with `git --version`, `node --version`, `sf --version`.
 
 ## Part B - Find your org's address (My Domain)
@@ -170,7 +172,9 @@ All on the **Mosaic Setup** page (App Launcher > Mosaic Setup):
 1. App Launcher > **Quotes** > open **Medical Cart Demo Quote**.
 2. On the Medical Cart line, click the row menu > **Configure**. The 3D model appears beside the native options; tick options and
    watch them appear on the model.
-3. **Save & Exit**, then on the quote press **Generate Quote Document** for the PDF with the 3D drawing, or **Create Showroom Link**
+3. Turn the model to the angle you want the customer to see and press **Save Snapshot** in the viewer's header. This picture is what
+   prints on the quote PDF and shows in the showroom; it is never taken automatically, so a quote without it has no drawing.
+4. **Save & Exit**, then on the quote press **Generate Quote Document** for the PDF with the 3D drawing, or **Create Showroom Link**
    for a customer link.
 
 ## What is not in the code, and where it comes from
@@ -195,6 +199,9 @@ All on the **Mosaic Setup** page (App Launcher > Mosaic Setup):
 | 3D panel empty or "No apex action available" | Part E permission sets not assigned to that user |
 | Showroom link opens a Salesforce error | Part H not published, or Part I base URL wrong |
 | Passcode email never arrives | Part G address not verified |
+| No Create Showroom Link button or Files list on the quote | Your profile uses a different Quote layout: Setup > Object Manager > Quote > Page Layouts > **Page Layout Assignment** > assign **Quote Layout** to your profile |
+| Quote PDF has no 3D picture | Save Snapshot was not pressed in the viewer (Part L step 3) |
+| Load Demo Product Data fails with a storage error | Free up data storage (Part A) and press the button again |
 
 ## Developer commands
 
