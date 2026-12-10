@@ -836,8 +836,9 @@ permission sets, the External Client App + OAuth settings, the Experience site b
 `reference/settings`) now lives in `force-app/` with everything else - the user rejected a separate folder as
 needless complexity. `reference/` is gone. **Consequence for a future package build:** the External Client App,
 `settings/`, the Experience site and the standard-object layouts cannot go in a package, so they must be moved out
-or `.forceignore`d at that time. `.gitignore` is an allowlist: force-app, config, lib and build files. CLAUDE.md, docs/, data/, scripts/
-stay local only (client names live there).
+or `.forceignore`d at that time. Git remote (from 2026-12-10): https://github.com/aadharLPT/mosaic.git, branch `main`. `.gitignore` is an
+allowlist: force-app, config, lib, build files, CLAUDE.md, README.md, the guides, handbooks, `docs/guide-source` and `scripts/demo`.
+HANDOVER.md, data/, the other docs and `scripts/tools` stay local.
 
 ---
 
