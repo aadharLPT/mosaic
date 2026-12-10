@@ -308,7 +308,7 @@ public without sharing class ShowroomController {
     request.token = link.Token__c;
     request.signerName = signerName.trim();
     request.signerEmail = signerEmail.trim();
-    // The signer's IP cannot be captured here and this must not be "fixed".
+    // The signer's IP is not available to a guest request, so it stays empty by design.
     request.signerIp = null;
     request.signatureImage = signatureImage;
 

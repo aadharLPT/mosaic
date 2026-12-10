@@ -127,7 +127,6 @@ const HOTSPOT_OCCLUSION_INTERVAL_MS = 120;
 // Fraction of the body's smallest dimension the camera ray must travel inside the body's box before the anchor for the body to count as covering it.
 const HOTSPOT_BODY_ENTRY_FRACTION = 0.3;
 
-// Compiled Target_Node__c patterns, keyed by the authored string, because styling traverses every mesh on every rebuild.
 // Makes a freshly loaded GLB renderable when it ships no materials of its own.
 function prepareLoadedModel(root) {
   if (!root?.traverse) {
@@ -166,6 +165,7 @@ function prepareLoadedModel(root) {
   return root;
 }
 
+// Compiled Target_Node__c patterns, keyed by the authored string, because styling traverses every mesh on every rebuild.
 const NODE_MATCHER_CACHE = new Map();
 
 // Turns an authored node pattern into a matcher, or null when nothing was authored.
@@ -1216,7 +1216,7 @@ export default class Product3dViewer extends LightningElement {
     this.renderer.render(this.scene, this.camera);
   }
 
-  // Selection state -> scene (invariant 5: single response-driven render path)
+  // Selection state to scene
 
   // Builds the same shape applyState receives from the bridge out of the saved configuration payload.
   stateFromPresetSelection() {
@@ -1473,7 +1473,6 @@ export default class Product3dViewer extends LightningElement {
     return this.model.mode === "slot" ? [0.8, 1.6, 0.8] : [1.0, 0.05, 0.6];
   }
 
-  // Rewrites a metadata /resource/ path for whatever context the viewer is running in.
   // The URLs a metadata /resource/ path might live at, best-first for the current host.
   assetUrlCandidates(rawAssetUrl) {
     if (typeof rawAssetUrl !== "string" || !rawAssetUrl.startsWith("/resource/")) {
@@ -2397,8 +2396,7 @@ export default class Product3dViewer extends LightningElement {
     this.publishOptionChange(optionCode, selected);
   }
 
-  // Asks RCA to select or deselect one component on its own configurator channel.
-  // Deliberately not serialised.
+  // Asks RCA to select or deselect one component on its own configurator channel, deliberately not serialised.
   async publishOptionChange(optionCode, selected) {
     try {
       // RCA is scoped to one component right now.
@@ -2536,7 +2534,6 @@ export default class Product3dViewer extends LightningElement {
 
   // Header bar
 
-  // Turntable on and off.
   // Dismissal for the gear menu: a click anywhere else, or Escape.
   dismissToolsMenu = (event) => {
     if (!this.toolsMenuOpen) {

@@ -339,6 +339,7 @@ public with sharing class ConfiguratorSetupService {
       'Experience Builder / Publish',
       'The dialog shows the site address, for example https://yourcompany.my.site.com/showroom - keep it, step 6 needs the part before /showroom. Press Publish and wait for the confirmation email.'
     );
+    step.tell('Setup / All Sites / Workspaces / Administration / Settings', 'If the status is not Active yet, press Activate and confirm. The status then reads Active.');
     step.tell('', 'Republish after any future upgrade of this package - a deploy alone never reaches a published site.');
 
     List<Network> networks = [SELECT Name, Status FROM Network ORDER BY Name];
@@ -411,7 +412,7 @@ public with sharing class ConfiguratorSetupService {
       return step;
     }
     step.detail = 'No product is wired to a configurator flow yet. ' + assets + ' configurator asset record(s) are installed and waiting for their product data.';
-    step.tell('', 'Press Load Demo Product Data. Each of the 17 scripts ticks off as it finishes; it takes about half a minute.');
+    step.tell('', 'Press Load Demo Product Data. Each script ticks off as it finishes; it takes about half a minute.');
     step.tell('', 'If a script fails, its message says why. Fix that and press the button again - every script is safe to re-run.');
     step.tell('', 'Then do step 9, the pricing sync, or the product will not configure yet.');
     return step;
@@ -473,7 +474,7 @@ public with sharing class ConfiguratorSetupService {
       position,
       'documentBuilder',
       'Unlock Document Builder for yourself',
-      'The permission set that unlocks the Generate Quote Document button is not packaged, and DocGenUser or DocGenDesigner alone do not unlock it.'
+      'The permission set that unlocks the Generate PDF Document button is not packaged, and DocGenUser or DocGenDesigner alone do not unlock it.'
     );
     step.setupPath = '/lightning/setup/PermSets/home';
     step.setupLabel = 'Permission Sets';
@@ -514,7 +515,7 @@ public with sharing class ConfiguratorSetupService {
     step.tell('', 'Press Create template here.');
     step.tell(
       'Setup / Feature Settings / Revenue Cloud / Document Builder / ' + DOCUMENT_TEMPLATE_LABEL,
-      'Press Activate, choose Assign as Org Default and save. Generate Quote Document always uses the org default template.'
+      'Open the menu at the end of its row, choose Edit, then Activation..., on the Org Default tab press Assign, confirm and save. Generate PDF Document always uses the org default template.'
     );
     return step;
   }
@@ -556,7 +557,7 @@ public with sharing class ConfiguratorSetupService {
     return done.isEmpty() ? 'Everything was already assigned to you.' : 'Assigned: ' + String.join(done, ', ');
   }
 
-  // Assigns the Document Builder permission set to the running user - needed only for the Generate Quote Document action.
+  // Assigns the Document Builder permission set to the running user - needed only for the Generate PDF Document action.
   @AuraEnabled
   public static String applyDocumentBuilderAccess() {
     String assigned = assignPermissionSetToRunningUser(DOCUMENT_BUILDER_PERMSET, true);

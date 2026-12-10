@@ -1683,7 +1683,13 @@ for (AttributePicklistValue v : retire) v.Status = 'Inactive';
 if (!retire.isEmpty()) update retire;
 
 List<PriceAdjustmentSchedule> schedules = [SELECT Id FROM PriceAdjustmentSchedule WHERE ScheduleType = 'Attribute' AND IsActive = TRUE ORDER BY CreatedDate LIMIT 1];
-if (schedules.isEmpty()) throw new HandledException('No active attribute price adjustment schedule exists. Create one in Salesforce Pricing Setup first.');
+if (schedules.isEmpty()) {
+    // Revenue Cloud ships its standard attribute schedule inactive, so the loader switches it on.
+    schedules = [SELECT Id, IsActive FROM PriceAdjustmentSchedule WHERE ScheduleType = 'Attribute' ORDER BY CreatedDate LIMIT 1];
+    if (schedules.isEmpty()) throw new HandledException('No attribute price adjustment schedule exists. Create one in Salesforce Pricing Setup first.');
+    schedules[0].IsActive = true;
+    update schedules;
+}
 final Id SCHEDULE = schedules[0].Id;
 
 Map<String, Product2> products = new Map<String, Product2>();
@@ -1774,4 +1780,3 @@ if (!rules.isEmpty()) {
     insert adjustments;
 }
 System.debug('price-impacting PCA=' + pcaUpdates.size() + ' PAD=' + padUpdates.size() + ' new price rules=' + rules.size());
-

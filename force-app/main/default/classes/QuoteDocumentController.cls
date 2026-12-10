@@ -51,8 +51,7 @@ public with sharing class QuoteDocumentController {
     Map<String, Set<String>> optionCodesByStepKey = new Map<String, Set<String>>();
   }
 
-  // Every configured bundle on the quote, in a stable order.
-  // A test seam.
+  // Test seam that stands in for the quote's configured bundles.
   @TestVisible
   private static List<QuoteLineItem> linesForTest;
 
@@ -233,7 +232,7 @@ public with sharing class QuoteDocumentController {
       if (String.isBlank(label) || String.isBlank(rawValue)) {
         continue;
       }
-      // Checkbox attributes serialize as "true"/"false", which read as a bug when printed raw.
+      // Checkbox attributes arrive as "true"/"false" and print as Yes/No.
       String displayValue = rawValue;
       if (displayValue == 'true' || displayValue == 'false') {
         displayValue = displayValue == 'true' ? 'Yes' : 'No';

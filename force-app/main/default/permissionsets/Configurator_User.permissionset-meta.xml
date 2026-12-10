@@ -33,7 +33,7 @@
     </classAccesses>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
-        <externalCredentialPrincipal>Self_Org_API-Self_Org_API_Principal</externalCredentialPrincipal>
+        <externalCredentialPrincipal>MOSAIC_3D__Self_Org_API-Self_Org_API_Principal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>true</editable>
