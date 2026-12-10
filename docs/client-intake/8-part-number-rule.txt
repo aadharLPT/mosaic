@@ -1,0 +1,17 @@
+YOUR PART NUMBER RULE
+
+Only fill this in if your part numbers encode the configuration. Delete the example
+and replace it with yours.
+
+Template:
+    WB{HEIGHT}-{WORKTOP}{FRAME_COLOUR}-{STORAGE}
+
+Worked example, decoded piece by piece:
+    WB1200-BGR-D3
+      1200   frame height, from the Frame step
+      B      Beech worktop, from WB_WORKTOP_FINISH
+      GR     Graphite frame, from WB_FRAME_COLOUR
+      D3     three drawer unit, from the Storage step
+
+Constraints between segments, if any:
+    The stainless worktop code S is never valid with height 1500.
