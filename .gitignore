@@ -1,9 +1,12 @@
-# Source and metadata only: everything is ignored except the folders and build files listed below.
+# Allowlist: everything at the top level is ignored except the paths listed below.
 /*
 !/force-app/
 !/config/
 !/lib/
 !/.husky/
+!/.vscode/
+!/docs/
+!/scripts/
 !/.gitignore
 !/.forceignore
 !/.prettierignore
@@ -14,9 +17,28 @@
 !/package-lock.json
 !/sfdx-project.json
 !/README.md
+!/CLAUDE.md
+
+# docs: the guides, the handbooks, their sources and the client intake sheets only
+/docs/*
+!/docs/README.md
+!/docs/Mosaic-Post-Install-Guide.docx
+!/docs/Mosaic-Demo-Guide.docx
+!/docs/3D-Configurator-Handbook.docx
+!/docs/Client-Onboarding-Handbook.docx
+!/docs/Product-Handoff-Spec.docx
+!/docs/client-intake/
+!/docs/guide-source/
+!/docs/demo-guide/
+
+# scripts: the demo org notes only
+/scripts/*
+!/scripts/demo/
 
 # Generated or local files inside the kept folders
 **/lwc/jsconfig.json
 **/.eslintrc.json
+**/__pycache__/
+~$*
 .DS_Store
 Thumbs.db
